@@ -51,3 +51,100 @@
 - README は日本語（`README.md`）と英語（`README.en.md`）の同一構成・相互リンクで作成。
 - 残作業（このリポジトリ外）: GitHub リモート作成と push、初回 CI の確認。
   リモート作成は本作業の範囲外（指示により未実施）。
+
+### 2026-12-08 初回 CI 実行 — オーバーレイは修正済み／リンク失敗はフォーク側の未コミット設定が原因
+
+- run `47987585187`:
+  - attempt 1: フォークに `tema-port` ブランチが無く checkout で失敗（その後 push 済み）。
+  - attempt 2: Overlay ステップで失敗。原因はパスの誤り — レンダラの実在場所は
+    `esp32/components/muse/avatar/` ではなく `esp32/avatar/muse_pixel.c` だった。
+- 修正（このリポジトリ内、commit `d65b59b`）: オーバーレイ先を `esp32/avatar/` に変更。
+  生成ヘッダは `muse_pixel.c` と同じフォルダに置く（引用インクルードで最優先に拾われ、
+  SDK 既存の同名だが無関係な `components/muse/muse_pixel_art.h`（ピクセルパック API）と
+  衝突しない）。
+- run `47989154541`: Convert art / checkout / pin / overlay を通過し、コンパイルも
+  全 2369 ステップ完走。しかしリンクで失敗。未定義参照は 5 件:
+  `muse_vdec_has` / `muse_vdec_open` / `muse_vdec_decode` / `muse_vdec_close` /
+  `muse_avatar_files_mount`（いずれも `muse_extra.c` からの参照）。
+  提供側のソースは `CONFIG_MUSE_VIDEO` / `CONFIG_MUSE_AVATAR_ANIMATIONS` が有効な
+  時だけコンパイルされるが、フォークのコミット済みデフォルト
+  （`sdkconfig.defaults` + `devices/sdkconfig.muse*` の連結）には両方とも無い。
+  実機で動いている PC ビルドの sdkconfig には両方 `=y` で入っており、
+  **PC ローカル設定がフォークにコミットされていない**のが原因。
+- 対応方針: このリポジトリ側では回さない（フォーク側の判断事項）。必要なのは
+  フォーク `nh007462/muse-gadget-sdk`（tema-port）側で、実機ビルドの有効設定
+  （少なくとも `CONFIG_MUSE_VIDEO=y`、`CONFIG_MUSE_AVATAR_ANIMATIONS=y`、
+  `CONFIG_MUSE_AVATAR_ANIMATIONS_PACK=""`）を devices デフォルトへコミットすること。
+  -Os 等の PC ローカル最適化設定も未コミットのままなので、それらが揃うまで
+  CI 成果物は実機ビルドと一致しない（サイズ・最適化が異なる）点にも注意。
+- CI 完走（firmware artifact の生成）は、上記フォーク側コミットの後に再確認する。
+
+### 2026-12-08 ビルド時グリッド切替（DESIGN.md §8）— チェック先行、失敗を記録
+
+プロデューサー指示（グリッド 128/192/233/256 とアート格納先をビルド時に切替）への対応。
+実装前に現行状態でチェックし、以下3件の失敗を実測した:
+
+1. `tools/convert.py --grid 233 --art-dir art/233 out.h`:
+   現行変換器は `--grid` を出力パスと誤解釈し、ファイル名 `--grid` に
+   128 用ヘッダ（78,704 B）を書いて正常終了した。グリッド指定は無視される
+   = §8.2 未実装。**失敗**。
+2. `art/192/`・`art/233/`・`art/256/` が存在しない（`art/` はフラット配置）。
+   = §8.1 未実装。**失敗**。
+3. ハーネスは `verify/inc/muse_pixel.h` の `MUSE_PX_W 128` 固定 +
+   `states.c` のポーズ定数（中心64・足元112・等倍）固定で、グリッド別
+   ビルドの受け皿がない。= §8.4 未実装。**失敗**。
+
+方針は §8 の通り: 128 経路のバイト不変を絶対条件に、配置→変換器→
+レンダラーパッチ→ハーネス→CI の順に実装する。CI の build.yml 編集は
+CI 修理レーンとの競合回避のため最後に行う。
+
+### 2026-12-08 ビルド時グリッド切替 — 実装完了（push は保留）
+
+上記3件の失敗チェックはすべて解消した:
+
+1. **アート配置（§8.1）**: `art/` をグリッド別に再構成。現行12点を
+   `art/128/` へ移動し、`art/192/`・`art/233/`・`art/256/` を
+   round-half-up(寸法 × grid/128, 最小1) の規則で最近傍拡大して初期化
+   （全グリッドで寸法表と一致を確認）。規則は `tools/grid_layout.py` に
+   一元化。`tools/extract_templates.py` は `art/128/` を再生成し、
+   他グリッドも同じ規則で作り直すよう更新。
+2. **変換器（§8.2）**: `tools/convert.py` に `--grid`（既定128）と
+   `--art-dir`（既定 `art/<grid>`）を追加。非128では geometry ブロック
+   （`ART_GRID_W/H`、拡縮した配置定数）も出力する。
+   - **128 回帰: 出力はコミット済み `firmware/muse_pixel_art.h` と
+     バイト同一**（78,704 B、SHA-256 `3911b12a…`）。
+   - 233 の決定性（2回実行でバイト同一）、任意スタンプ欠落時の
+     フォールバック（フルセットとバイト同一）も確認。
+3. **レンダラーパッチ（§8.3）**: `verify/make_patched.py` を拡張し、
+   geometry ブロックがある場合のみ配置定数をヘッダ側から取るよう
+   切替（原行は全て `#else` に温存、純正の非空行は削除0）。
+   拡張後も **128 ラウンドトリップ全8状態 差分0**、ヘッダなし
+   フォールバックも差分0。
+4. **ホスト検証（§8.4）**: `verify/states.c` をグリッド対応化
+   （ポーズ・出力は `MUSE_PX_W` から導出。128 では従来とバイト同一）。
+   192/233/256 とも 8状態を描画し、native ダンプで判定:
+   人物被覆率 32.6–32.7%（128 は 32.7%）、目・口・頬・happy の口の
+   アンカー照合は全グリッド OK。証跡 `verify/renders/grid*/`、
+   詳細は `verify/VERIFICATION.md` 付録。
+   - 副産物の発見: 純正 `muse_pixel_scale()` はセル index を
+     `uint8_t`（最上位ビット=エッジフラグ）に詰めるため、>128 では
+     スケール出力がタイリングする。合成（`s_fb`）自体は正しい。
+     表示経路の対応は SDK 側の別作業（DESIGN §8.3 に記録）。
+5. **CI（§8.5）**: `.github/workflows/build.yml` に workflow_dispatch
+   入力（`grid_size` / `art_repo` / `art_ref` / `art_path`）を追加。
+   変換ジョブは入力に応じた checkout と `--grid` 変換を行い、
+   ビルドジョブは >128 を明示ゲートで理由表示して停止する
+   （128 を黙って作らない）。push 時の既定経路（128・このリポジトリ）は
+   従来と等価。YAML 構文と解決ステップのシェルロジック（4ケース）を
+   ローカルで検証済み。編集は GitHub HEAD `d65b59b`（CI 修理レーンの
+   overlay 修正）を取り込んだ最新状態に対して行った。
+6. **ドキュメント**: README.md / README.en.md にグリッド別アート配置と
+   ビルド時切替を追記（日英同一構成）。
+
+**push 保留の理由**: CI 修理レーンが継続中。overlay 修正後の実行
+（run 47989154541）も failure で、レーンの完走が未確認のため、
+競合回避の取り決めに従い push はしていない。変更一式は
+`grid-switching.patch`（HEAD `d65b59b` からのバイナリ込み差分、
+editor/ 等の別レーン成果物は除く）として用意した。レーン完了後に
+PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
+コミット・push すること。
