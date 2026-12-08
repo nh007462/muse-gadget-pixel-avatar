@@ -148,3 +148,20 @@ CI 修理レーンとの競合回避のため最後に行う。
 editor/ 等の別レーン成果物は除く）として用意した。レーン完了後に
 PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
 コミット・push すること。
+
+### 2026-12-08 フォーク側 sdkconfig 同期 — tema-port へ直接コミット（プロデューサー判断）
+
+- フォーク `nh007462/muse-gadget-sdk` の
+  `esp32/devices/sdkconfig.muse-waveshare-s3-175c-gadget` に
+  `CONFIG_MUSE_VIDEO=y` / `CONFIG_MUSE_AVATAR_ANIMATIONS=y` /
+  `CONFIG_MUSE_AVATAR_ANIMATIONS_PACK=""` を追加した（commit `43f3d769`）。
+- 置き場所の理由: このファイルは board.sh の s3-gadget 連結と CI の
+  SDKCONFIG_DEFAULTS 連結の両方で最後に来るデバイス専用デフォルトで、
+  既にこのガジェット向けの CONFIG_MUSE_*（AVATAR_FACE 等）を保持している。
+  上流の機能別オーバーレイ（sdkconfig.muse-video /
+  sdkconfig.muse-avatar-animations）はどちらの連結にも含まれないため、
+  そちらに入れても CI は直らない。
+- grid-support にも cherry-pick 済み（`2bd5f863`）。tema-port / grid-support
+  とも ls-remote で push を確認。
+- このリポジトリの SDK ピンを `43f3d769b0414eb2492db289d8f3d5f054008661`
+  に付け替えた。CI の結果は次項。
