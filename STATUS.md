@@ -165,3 +165,11 @@ PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
   とも ls-remote で push を確認。
 - このリポジトリの SDK ピンを `43f3d769b0414eb2492db289d8f3d5f054008661`
   に付け替えた。CI の結果は次項。
+- CI run `48000361432`（ピン `43f3d769`）: `muse_vdec_*` の未定義参照は解消したが、
+  `muse_avatar_files_mount` だけが残って失敗。原因は Kconfig 依存:
+  `MUSE_AVATAR_ANIMATIONS` は `MUSE_AVATAR_SYNC` に依存し、SYNC が無いと
+  ANIMATIONS=y が黙って落とされ、提供側ソースがコンパイルされない。
+  PC 実機ビルドには SYNC=y も入っていた（当初リストの3行だけでは不足）。
+- フォークに `CONFIG_MUSE_AVATAR_SYNC=y` を追加コミット
+  （tema-port `f95f678e`、grid-support `e266d3ab` に cherry-pick）。
+  ピンを `f95f678e…` に付け替えた（本コミット）。CI の結果は次項。
