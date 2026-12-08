@@ -173,3 +173,33 @@ PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
 - フォークに `CONFIG_MUSE_AVATAR_SYNC=y` を追加コミット
   （tema-port `f95f678e`、grid-support `e266d3ab` に cherry-pick）。
   ピンを `f95f678e…` に付け替えた（本コミット）。CI の結果は次項。
+- CI run `48002148284`（ピン `f95f678e`）: **success（5分38秒）**。
+  初の end-to-end 緑で、firmware artifact が生成された。リンク失敗は解消。
+
+### 2026-12-08 残りの PC ローカル設定差分も同期（プロデューサー判断: 報告のみ→コミット）
+
+- PC 実機ビルドの実効 sdkconfig（`build-latest`、版数 `1.0.0+g3e2dd9c1` の
+  実機ファームそのもの）と、フォークのデフォルト連結から解決した設定を
+  全比較した（当初差分 122 シンボル）。出自の確認: PC 側 sdkconfig は
+  clockfix 時代のビルドから引き継いだ種ファイルで、build.sh が
+  REALTIME_VOICE 等を後から有効化している。
+- **同期したもの**（ガジェットデフォルトへ追加、tema-port `d2fbe5f7`、
+  grid-support `925b173e` に cherry-pick）:
+  `CONFIG_COMPILER_OPTIMIZATION_SIZE=y`（-Os、PERF/LEVEL 系は連動して一致）、
+  `CONFIG_MUSE_REALTIME_VOICE=y`（APP_ID/IDLE/MAX/GREETING の子設定も
+  解決後に一致）、`CONFIG_MUSE_HATCH_COMPACT_BUFFERS=y`、
+  `CONFIG_MUSE_CJK_FONT=y`（NOTO 選択も一致）、`CONFIG_MUSE_DEFAULT_VOLUME=70`。
+  同期後の残差分は 107 シンボルで、全て下記の除外ブロック。
+- **除外したもの（理由付き）**: PC 側の種が古いために「オフ」になっているが、
+  ガジェットプロファイルが意図して有効化しているもの —
+  ウォッチドッグ一式（ESP_INT_WDT / ESP_TASK_WDT / 旧称 TASK_WDT・INT_WDT）、
+  `CONFIG_MUSE_GADGET_BLE_AUDIO=y` とその子設定一式、
+  `CONFIG_MUSE_AVATAR_FACE=y`、`CONFIG_MUSE_BOOTGUARD=y`、
+  `CONFIG_MUSE_STACKS_IN_PSRAM=y`、W175 の製品識別
+  （HOMEHUB_BLE_PRODUCT_CODE / MODEL_NAME、PC 側は空文字）。
+  旧世代の構成ドリフト — LVGL 一式（LV_OS_NONE 対 FREERTOS、malloc/string
+  選択、ログ、フォント既定、描画周期等 約40シンボル）と NimBLE 一式
+  （MTU 256 対 247、ROLE_CENTRAL 等）。VP8 一式（PC 側オフ、連結側は有効）。
+  PC 固有パス・マシン依存の項目は差分自体に無かった。
+  これらを PC 値に合わせると、意図されたプロファイルを壊すため除外した。
+- ピンを `d2fbe5f7…` に付け替えた（本コミット）。CI の結果は次項。

@@ -29,7 +29,7 @@ permissions:
 env:
   SDK_REPO: nh007462/muse-gadget-sdk
   SDK_BRANCH: tema-port
-  SDK_COMMIT: f95f678ec876770ff4488b992853caf28879c100 # tema-port: LASHFIX + VIDEO/AVATAR_ANIMATIONS/AVATAR_SYNC gadget defaults; the build asserts HEAD matches this
+  SDK_COMMIT: d2fbe5f703b91538fd48e0b4c3515c13f177d780 # tema-port: LASHFIX + gadget sdkconfig sync (VIDEO/ANIMATIONS/SYNC, -Os, production feature set); the build asserts HEAD matches this
 
 jobs:
   convert:
