@@ -1,0 +1,105 @@
+# Build the gadget firmware with the art from this repository.
+#
+# Flow: convert the art PNGs to muse_pixel_art.h (job 1), then check out the
+# gadget SDK fork at the pinned commit, overlay this repo's patched
+# muse_pixel.c + the generated header, and build with ESP-IDF v6.0.3
+# (job 2). The flashable app image (muse-gadget.bin) and its SHA-256 are
+# uploaded as the "firmware" artifact.
+#
+# If the fork is private, actions/checkout below needs a token with read
+# access to it: add a PAT as the SDK_REPO_TOKEN secret and pass
+# `token: ${{ secrets.SDK_REPO_TOKEN }}` to the fork checkout step.
+name: Build firmware
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "art/**"
+      - "firmware/**"
+      - "tools/convert.py"
+      - "tools/palette.py"
+      - "tools/builtin_stamps.py"
+      - "tools/template_part.bin"
+      - ".github/workflows/build.yml"
+
+permissions:
+  contents: read
+
+env:
+  SDK_REPO: nh007462/muse-gadget-sdk
+  SDK_BRANCH: tema-port
+  SDK_COMMIT: 3e2dd9c # LASHFIX state; the build asserts HEAD matches this
+
+jobs:
+  convert:
+    name: Convert art
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Pillow
+        run: pip install pillow
+      - name: Convert art PNGs to the C header
+        run: python3 tools/convert.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pixel-art-header
+          path: firmware/muse_pixel_art.h
+          if-no-files-found: error
+
+  build:
+    name: Build firmware (ESP-IDF v6.0.3)
+    needs: convert
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    container: espressif/idf:v6.0.3
+    steps:
+      - name: Check out this repository
+        uses: actions/checkout@v4
+        with:
+          path: pixel-avatar
+      - name: Check out the gadget SDK fork
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ env.SDK_REPO }}
+          ref: ${{ env.SDK_BRANCH }}
+          fetch-depth: 0
+          path: sdk
+      - name: Pin the SDK to the recorded commit
+        run: |
+          git -C sdk checkout "$SDK_COMMIT"
+          head=$(git -C sdk rev-parse HEAD)
+          echo "SDK HEAD: $head"
+          case "$head" in "$SDK_COMMIT"*) ;; *) echo "::error::SDK HEAD $head does not match pin $SDK_COMMIT"; exit 1;; esac
+      - name: Download the generated art header
+        uses: actions/download-artifact@v4
+        with:
+          name: pixel-art-header
+          path: pixel-avatar/firmware
+      - name: Overlay the avatar renderer and art header
+        run: |
+          cp pixel-avatar/firmware/muse_pixel.c sdk/esp32/components/muse/avatar/muse_pixel.c
+          cp pixel-avatar/firmware/muse_pixel_art.h sdk/esp32/components/muse/avatar/muse_pixel_art.h
+      - name: Build (Waveshare S3 1.75C, Muse Gadget profile)
+        working-directory: sdk/esp32
+        run: |
+          . "$IDF_PATH/export.sh"
+          idf.py -B build -DIDF_TARGET=esp32s3 -DSDKCONFIG=build/sdkconfig \
+            -DSDKCONFIG_DEFAULTS="sdkconfig.defaults;devices/sdkconfig.muse;devices/sdkconfig.muse-waveshare-s3-175c;devices/sdkconfig.muse-waveshare-s3-175c-gadget" \
+            build
+      - name: Package the app image
+        run: |
+          cp sdk/esp32/build/muse-gadget.bin muse-gadget.bin
+          sha256sum muse-gadget.bin > muse-gadget.bin.sha256
+          cat muse-gadget.bin.sha256
+      - uses: actions/upload-artifact@v4
+        with:
+          name: firmware
+          path: |
+            muse-gadget.bin
+            muse-gadget.bin.sha256
+          if-no-files-found: error
