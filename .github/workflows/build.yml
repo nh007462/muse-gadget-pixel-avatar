@@ -82,8 +82,14 @@ jobs:
           path: pixel-avatar/firmware
       - name: Overlay the avatar renderer and art header
         run: |
-          cp pixel-avatar/firmware/muse_pixel.c sdk/esp32/components/muse/avatar/muse_pixel.c
-          cp pixel-avatar/firmware/muse_pixel_art.h sdk/esp32/components/muse/avatar/muse_pixel_art.h
+          # The renderer lives in esp32/avatar/ (the muse component compiles
+          # ../../avatar/muse_pixel.c by default). The generated header must
+          # sit next to it: muse_pixel.c picks it up via a quoted include,
+          # and the SDK already ships an unrelated muse_pixel_art.h in
+          # components/muse/ (the pixel-pack API) that must neither be
+          # picked up nor overwritten.
+          cp pixel-avatar/firmware/muse_pixel.c sdk/esp32/avatar/muse_pixel.c
+          cp pixel-avatar/firmware/muse_pixel_art.h sdk/esp32/avatar/muse_pixel_art.h
       - name: Build (Waveshare S3 1.75C, Muse Gadget profile)
         working-directory: sdk/esp32
         run: |
