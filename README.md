@@ -110,7 +110,13 @@ esptool.py --chip esp32s3 -p COM4 -b 460800 write_flash 0x20000 muse-gadget.bin
 ```sh
 pip install pillow
 python3 tools/convert.py        # art/ → firmware/muse_pixel_art.h を再生成
+python3 tools/convert.py --pack chibi   # packs/chibi/ → muse_pixel_art_chibi.h ＋アグリゲータ再生成
 ```
+
+追加パック（multi-art）は `packs/<id>/` に pack.json（ジオメトリ定義）と
+パーツ PNG を置く形式です（仕様は DESIGN.md §8）。エディタもパック対応で、
+定義から寸法・アンカーを読み、丸パネルのガイド／プレビューで実機の
+見え方を確認しながら描けます。
 
 - 変換は決定的です（同じ入力からは同じヘッダが出ます）。
 - 絵を差し替えても今の顔が壊れていないかは、`verify/` のホスト検証で
@@ -136,14 +142,17 @@ python3 tools/convert.py        # art/ → firmware/muse_pixel_art.h を再生�
 
 | パス | 内容 |
 |---|---|
-| `art/` | 描く PNG（ここだけ編集すれば OK） |
-| `tools/convert.py` | PNG → C ヘッダ変換器 |
+| `art/` | 描く PNG（レガシーパック Tema。ここだけ編集すれば OK） |
+| `packs/<id>/` | 追加パックのアート源（pack.json ＋パーツ PNG） |
+| `editor/` | パック対応ピクセルエディタ（静的 Web アプリ） |
+| `tools/convert.py` | PNG → C ヘッダ変換器（`--pack <id>` でパックモード） |
 | `tools/palette.py` | パレット定義（変換器用） |
 | `tools/template_part.bin` | 継ぎ目判定用の部位マップ（今のレンダラーから抽出） |
 | `tools/builtin_stamps.py` | 任意スタンプが無いときの内蔵絵データ |
 | `tools/extract_templates.py` | 今の絵からテンプレートを抽出する道具（保守用） |
 | `firmware/muse_pixel.c` | パッチ済みレンダラー（フォークへ重ねる） |
 | `firmware/muse_pixel_art.h` | 変換器の生成物（自動生成・手で直さない） |
+| `firmware/muse_pixel_art_<id>.h` / `muse_pixel_artpacks.h` | パック変換の生成物（同上） |
 | `.github/workflows/build.yml` | 自動ビルド |
 | `verify/` | ホスト検証ハーネスと検証レポート |
 | `DESIGN.md` / `STATUS.md` | 設計仕様と作業記録（内部用） |

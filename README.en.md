@@ -122,7 +122,14 @@ with the usual PC-side flash script gives the same result.
 ```sh
 pip install pillow
 python3 tools/convert.py        # regenerate firmware/muse_pixel_art.h from art/
+python3 tools/convert.py --pack chibi   # packs/chibi/ -> muse_pixel_art_chibi.h + aggregator
 ```
+
+Additional packs (multi-art) live under `packs/<id>/` as a pack.json
+(geometry definition) plus part PNGs (see DESIGN.md §8, in Japanese).
+The editor is pack-aware too: it reads sizes and anchors from the pack
+definition and shows a round-panel guide/preview so clipping is visible
+while drawing.
 
 - Conversion is deterministic (same input → same header, byte for byte).
 - The `verify/` host harness checks that swapping the art does not break
@@ -150,14 +157,17 @@ python3 tools/convert.py        # regenerate firmware/muse_pixel_art.h from art/
 
 | Path | Contents |
 |---|---|
-| `art/` | The PNGs to draw (the only place you need to edit) |
-| `tools/convert.py` | PNG → C header converter |
+| `art/` | The PNGs to draw (the legacy Tema pack; the only place you need to edit) |
+| `packs/<id>/` | Additional pack art sources (pack.json + part PNGs) |
+| `editor/` | The pack-aware pixel editor (static web app) |
+| `tools/convert.py` | PNG → C header converter (`--pack <id>` for pack mode) |
 | `tools/palette.py` | Palette definition (for the converter) |
 | `tools/template_part.bin` | Part map for seam handling (extracted from the current renderer) |
 | `tools/builtin_stamps.py` | Built-in stamp data used when an optional PNG is absent |
 | `tools/extract_templates.py` | Tool that extracted the templates from the current art (maintenance) |
 | `firmware/muse_pixel.c` | The patched renderer (overlaid onto the fork) |
 | `firmware/muse_pixel_art.h` | Converter output (generated — do not edit by hand) |
+| `firmware/muse_pixel_art_<id>.h` / `muse_pixel_artpacks.h` | Pack converter output (same) |
 | `.github/workflows/build.yml` | The auto-build |
 | `verify/` | Host verification harness and report |
 | `DESIGN.md` / `STATUS.md` | Design spec and work log (internal, Japanese) |

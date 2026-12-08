@@ -237,4 +237,60 @@ PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
 
 - 2026-12-08: CI run `48017524294` (pin `d19ac6e`) **success**; artifacts `firmware` and `pixel-art-header` confirmed via the API. The AVATAR_FACE=y pin is green end-to-end.
 
+### 2026-12-08 エディタのパック対応＋丸パネル対応（プロデューサー指示「WEBアプリの方も修正してね」）— チェック先行、失敗を記録
+
+実機側の Chibi パック作業（gadget-chibi-preview、SPEC §6 の描画側拡張）と歩調を
+合わせ、エディタにも (1) 丸パネル（466×466 円形）の安全域ガイド＋丸マスク
+プレビュー、(2) パック定義データ駆動のジオメトリ（Chibi の 21×19 目・
+フルフレーム配置・独自アンカー）、(3) パック名対応（Tema / Chibi / 将来分）を
+入れる。仕様は DESIGN.md §8。ジオメトリは pack.json のデータとして持ち、
+v3 レーンの配置変更（再フィット等）はデータ更新として流れ込む形にする
+（エディタのコードに Chibi の数値を埋め込まない）。
+
+チェック定義（実装前に現行状態で実測し、失敗を確認した）:
+
+- **E1 Tema 回帰**: 改修後エディタの未編集 Tema テンプレート書き出し →
+  レガシー convert.py → コミット済み `firmware/muse_pixel_art.h` とバイト一致。
+  かつ合成プレビューが改修前エディタと全画素一致。
+  - 実測（改修前）: レガシー変換単体はバイト一致（SHA-256 `3911b12a…`、
+    78,704 B）= 回帰バーの基準値を確認。エディタ側は現行が基準そのもの。
+- **E2 Chibi ラウンドトリップ**: エディタの Chibi 初期データ書き出し＋
+  pack.json → `packs/chibi/` に配置 → `convert.py --pack chibi` → 生成
+  ヘッダのデータ（BASE/PART 配列・全スタンプ表・ディスクリプタ全フィールド）が
+  v2 パックヘッダ（gadget-chibi-preview/art/muse_pixel_art_chibi.h）と一致。
+  - 実測（改修前）: **失敗**。`packs/` が存在せず、`convert.py --pack chibi`
+    は `--pack` を出力パスと誤解釈してレガシーヘッダをファイル名 `--pack` に
+    書いて正常終了した（パックモード未実装）。エディタにも "Chibi" / "pack"
+    の文字列自体が無い（grep 0 件）。
+- **E3 丸フレーミング**: エディタの Chibi neutral 丸マスクプレビューで、
+  キャラシルエットの bbox（466 換算）が states2/neutral_round.png の
+  キャラ bbox と各辺 ±6 px 以内で一致。
+  - 実測（改修前）: **失敗**。プレビューは正方形のみで丸マスク表示が無い
+    （実機で頭頂が切れたのはこの不可視が一因）。
+- **E4 データ駆動の確認**: Node ハーネスで、アンカーと目寸法を変えた
+  pack 定義をエディタの読み込み経路に与え、パーツキャンバス寸法と
+  プレビュー配置がコード変更なしに定義へ追随すること。
+  - 実測（改修前）: **失敗**。寸法・アンカーはエディタ内ハードコード
+    （PARTS の w0/h0、プレビューの 42/59/47/73/64/77 リテラル）。
+
+- 2026-12-08: パック対応エディタ＋変換器パックモード実装完了。
+  **E1–E4 全て合格**（Node + DOM スタブでエディタ自身の JS を実行し、
+  Python 側で変換・比較）:
+  - E1: Tema 合成プレビューは改修前エディタと全画素一致（差 0 px）；
+    テンプレート書き出し → 旧変換のヘッダがコミット済み
+    `firmware/muse_pixel_art.h` とバイト一致（78,704 B）。
+  - E2: エディタの Chibi テンプレート書き出しは `packs/chibi/` の
+    PNG と全画素一致、pack.json は一致；→ `convert.py --pack chibi`
+    の生成データ（BASE/PART・全スタンプ表・ディスクリプタ）が実機
+    v2 パックヘッダと一致（IDENTICAL）。旧経路はバイト不変
+    （SHA-256 `3911b12a…`）。
+  - E3: エディタ Chibi 中立プレビューのキャラ外接矩形（466 換算
+    (51,7)–(411,459)）が実機レンダー states2/neutral_128.png から
+    分類した外接矩形と完全一致（各辺の差 0 px、合格条件 ±6 px）。
+  - E4: 目 10×8・別アンカーの合成定義を読み込み経路で登録すると、
+    パーツキャンバス寸法（10×8）とプレビューの目配置
+    （中心 (44,50)、スタンプ原点 (41,48) に虹彩画素）が定義どおりに
+    追随。
+  詳細は EDITOR.md 追記（2026-12-08）。
+
 - 2026-12-08: Grid-size expansion (>128) closed out — decision record. On-device PXBENCH baselines (total avg/p95 ms): grid 128: 28.75/46.99, 192: 41.51/43.50, 233: 54.40/56.90, 256: 60.47/65.41. A bounded fill-optimization attempt (PC Claude Code, on the since-deleted branch grid-fill-opt) brought grid 192 to a pooled total avg of 29.54 ms (inside the ≤30.19 ms bar) but its phase p95s (SPEAKING 30.80 / THINKING 28.95 / DIZZY 28.84 ms) all exceeded the grid-128 equivalence bars (28.75 / 27.57 / 27.67 ms), and grid 256 averaged 42.10 ms against the 30.19 ms bar — verdict: INFEASIBLE; production stays at grid 128 (Hayashi decision 2026-12-08). The fill techniques themselves (S1–S5: span walk, hoisted arm tests, face-shade fast path, tightened aura bounds, fill_poly active edge table) are grid-independent and are RETAINED for grid 128 on tema-port `678ec3003ed3eea2281c933718adabc04dfe4c9d` (on-device at grid 128: total 28.75 → 20.83 ms avg, rendered output 0-diff). All >128 machinery was then removed: fork branches grid-support and grid-fill-opt deleted, the grid-switching patch discarded, the editor's grid switcher reverted to 128-only, and the benchmark/optimization work folders deleted (their RESULTS numbers are preserved in this entry).

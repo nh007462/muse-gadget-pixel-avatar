@@ -163,3 +163,88 @@ PC ローカルな sdkconfig 調整（-Os 化など）は CI には乗らない�
 抽出はホスト抽出器（現行 `muse_pixel.c` を include し、腕を画面外に置いて
 `draw_avatar()` を静止ポーズで実行、フレームバッファとマスクをダンプ）で行い、
 スタンプ表は C ソースの文字列表をパースして PNG 化する。
+
+## 8. パック形式（multi-art）とエディタのパック対応
+
+実機側は multi-art 系統（フォークの spiral-dizzy / multi-art ブランチ）で
+パック切替が入った（パック = `muse_pixel_artpack_t` ディスクリプタ＋
+base/part ビットマップ＋スタンプ表、詳細は gadget-chibi-preview/SPEC §1/§6）。
+このリポジトリはパックの**アート源**を担う。レガシー経路（`art/` →
+`firmware/muse_pixel_art.h`、§2–§5）は Tema パックの正典として不変。
+
+### 8.1 パック源の配置
+
+```
+packs/<id>/
+  pack.json   パック定義（下記）
+  base.png    128×128（透明 = 背景なし。量子化は pack.json の除外集合に従う）
+  eye_open.png / eye_happy.png / eye_shut.png / eye_x.png / cheek.png
+  mouth_smile.png / mouth_o.png / mouth_hmm.png / mouth_grin.png /
+  mouth_flat.png / mouth_tiny.png    （寸法はパックごとに自由）
+```
+
+### 8.2 pack.json（パック定義 = ジオメトリの唯一の出所）
+
+- `id` / `name` / `prefix`（ヘッダ内の識別子接頭辞、大文字）。
+- `descriptor`: `muse_pixel_artpack_t` の全フィールド（cheek_w、各
+  dx/dy、flags の名前リスト、GEO 時の fig_h/foot/fig_a・eye_dx/dy・
+  mouth_dx/dy・brow_dy・blush_dx/dy・eye_iris_l/r）。変換器はこれを
+  そのままディスクリプタへ転写する。
+- `stamps`: パーツ id ごとの寸法（w/h）。キャンバス寸法はここから決まる。
+- `base`: `quantize_exclude`（量子化から外すパレット番号。Chibi は
+  モード依存色と C_BG を除外 = 実機側 make_header2.py と同一集合）、
+  `socket_clean.boxes`（目・口の footprint＋1px。量子化後に髪系色が
+  残っていたら C_SKIN へ寄せる、v1 の眼窩バグ再発防止）、
+  `part_mode: "geo"`（パートマップ規則: 髪系→M_HAIR、肌系→頭部
+  M_FACE/以下 M_BODY、輪郭系→隣接多数決、その他→M_BODY、透明→M_NONE）。
+
+エディタ・変換器とも、寸法とアンカーを pack.json から読む。数値を
+コードへ埋め込むことはしない（v3 の再フィット等の配置変更は
+pack.json と PNG の差し替えだけで流れ込む）。
+
+### 8.3 変換器のパックモード
+
+`tools/convert.py --pack <id>`:
+
+- `packs/<id>/` を読み、`firmware/muse_pixel_art_<id>.h`（接頭辞付き
+  テーブル＋ディスクリプタ）を生成する。生成規則は実機側
+  make_header2.py と同一（除外量子化→ソケット掃除→パートマップ→
+  EYEW 導出→スタンプ役割色変換）。
+- あわせて `firmware/muse_pixel_artpacks.h`（アグリゲータ）を再生成
+  する: レガシーヘッダを MUSE_ART_LEGACY として取り込み、`packs/`
+  の全パックを pack.json の並び順で MUSE_ARTPACKS[] に並べる。
+  SDK 側の検証専用テストパックは製品アートではないため含めない。
+- 引数なしの従来モードは出力バイト不変（回帰バー）。
+
+### 8.4 エディタのパック対応
+
+- パック選択（Tema = レガシー定義を内蔵データとして持つ擬似パック /
+  `packs/` のパック）。パックごとに状態・履歴・localStorage を分離。
+- パーツキャンバス寸法は選択中パックの定義から生成する。プレビュー
+  アンカーはレンダラーの式で定義から導出する（静止ポーズ）:
+  - 図形オフセット `off = foot − fig_h`、目中心 `(64 ∓ eye_dx, eye_dy + off)`
+    （iround）、目スタンプ原点 = 中心 − (eye_x0_l / eye_x0_r, eye_top_n)、
+    反転時の反射は `(len − 1 − eye_iris_r) + (c − eye_iris_l)` 列へ再配置
+    （iris が 0 のパックは共有定数 5 / 15）。
+  - 口中心 `(64 + mouth_dx, mouth_dy + off)`、スタンプ原点 = 中心 − (dx, dy)。
+  - 頬中心 `(64 ∓ blush_dx, blush_dy + off − 2)`、原点 x = 中心 −
+    (cheek_w − 1) / 2。眉は `(64 ∓ (eye_dx + 1), brow_dy + off)` を中心に
+    従来の折れ線。flags の NO_BROWS / NO_BLUSH のパックでは
+    手続き眉・頬パスを描かない。
+- **丸パネル対応**: 実機パネルは 466×466 の円形で、128 正方形の四隅は
+  表示されない。エディタは (a) ベース編集キャンバスと正方形プレビューに
+  内接円（中心 (64,64)、半径 64 セル）と安全リング（半径 58 セル）の
+  ガイド重ね表示、(b) 466×466 丸マスクプレビュー（円外は消灯）を備え、
+  クリッピングを描画中に可視化する。
+- 読み込み: pack.json ＋ パーツ PNG 群（ファイル複数選択）で任意の
+  パック定義を読み込める。書き出し: パーツ PNG（従来どおり）、
+  パック ZIP（`<id>/pack.json` ＋ `<id>/*.png`。Tema は従来の
+  フラットな art/ 形式 ZIP を維持）。
+
+### 8.5 検証（合格条件は STATUS.md の E1–E4）
+
+- E1: Tema 経路のバイト不変（ヘッダ＋プレビュー）。
+- E2: Chibi ラウンドトリップで v2 パックヘッダのデータと一致。
+- E3: 丸マスクプレビューのキャラ bbox が実機レンダー
+  （states2/neutral_round.png）と一致（フレーミング）。
+- E4: 定義を差し替えると寸法・アンカーが追随（データ駆動の実証）。
