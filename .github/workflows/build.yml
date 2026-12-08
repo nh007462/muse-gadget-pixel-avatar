@@ -1,4 +1,4 @@
-# Build the gadget firmware with the art from this repository.
+﻿# Build the gadget firmware with the art from this repository.
 #
 # Flow: convert the art PNGs to muse_pixel_art.h (job 1), then check out the
 # gadget SDK fork at the pinned commit, overlay this repo's patched
@@ -29,7 +29,7 @@ permissions:
 env:
   SDK_REPO: nh007462/muse-gadget-sdk
   SDK_BRANCH: tema-port
-  SDK_COMMIT: 88e3cfb5bf34793cca5064c9deba0eb1af137fb8 # tema-port: + CONFIG_MUSE_AVATAR_FACE=y (Hayashi decision 2026-12-08); the build asserts HEAD matches this
+  SDK_COMMIT: 2cf01d7245b04c2d2a3ca33e8fb13d78467a5fd9 # tema-port: + Watch face CJK label font fix; the build asserts HEAD matches this
 
 jobs:
   convert:
