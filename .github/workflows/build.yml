@@ -29,7 +29,7 @@ permissions:
 env:
   SDK_REPO: nh007462/muse-gadget-sdk
   SDK_BRANCH: tema-port
-  SDK_COMMIT: fb601c9bd3a9261db0a1a08c10e3ec46391e6add # tema-port: LASHFIX + gadget sdkconfig sync + vstats strlcat fix for -Os; the build asserts HEAD matches this
+  SDK_COMMIT: 9e50b6c48cbbed68cae5c83728509a5e6a2042e0 # tema-port: LASHFIX + full production-parity sdkconfig sync; the build asserts HEAD matches this
 
 jobs:
   convert:
