@@ -29,7 +29,7 @@ permissions:
 env:
   SDK_REPO: nh007462/muse-gadget-sdk
   SDK_BRANCH: tema-port
-  SDK_COMMIT: 9e50b6c48cbbed68cae5c83728509a5e6a2042e0 # tema-port: LASHFIX + full production-parity sdkconfig sync; the build asserts HEAD matches this
+  SDK_COMMIT: 88e3cfb5bf34793cca5064c9deba0eb1af137fb8 # tema-port: + CONFIG_MUSE_AVATAR_FACE=y (Hayashi decision 2026-12-08); the build asserts HEAD matches this
 
 jobs:
   convert:

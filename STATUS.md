@@ -232,3 +232,5 @@ PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
   リンク復旧（VIDEO / AVATAR_ANIMATIONS / AVATAR_SYNC）→ 実機設定の全面同期
   （差分 0 シンボル、bin は実機と同サイズ 3,870,720 B）。
   grid-switching.patch は最終 HEAD に対して再生成する。
+
+- 2026-12-08: SDK pin moved to tema-port `88e3cfb5` (this commit): CONFIG_MUSE_AVATAR_FACE=y enabled on the fork (Hayashi decision 2026-12-08). The face_* ops gate the Watch face / Pixel art settings pages; with the config off, the multi-art picker was unreachable on-device (see gadget-multi-art/ONDEVICE.md). Same commit cherry-picked to grid-support `bfadab5f` and spiral-dizzy `6bd85778`. CI result recorded next.
