@@ -226,3 +226,9 @@ PC チェックアウト（D:\Muse\gadget-pixel-avatar）へ適用して
   前項の「除外したもの」の記述は本項で置き換える（除外として残ったのは
   ゼロ。PC 固有パス・マシン依存項目は差分自体に存在しなかった）。
 - ピンを `9e50b6c4…` に付け替えた（本コミット）。CI の結果は次項。
+- CI run `48007632369`（ピン `9e50b6c4`）: **success（5分33秒）**。
+  firmware artifact（muse-gadget.bin + sha256）と pixel-art-header artifact
+  の生成を確認。これで一連の sdkconfig 同期は完了:
+  リンク復旧（VIDEO / AVATAR_ANIMATIONS / AVATAR_SYNC）→ 実機設定の全面同期
+  （差分 0 シンボル、bin は実機と同サイズ 3,870,720 B）。
+  grid-switching.patch は最終 HEAD に対して再生成する。
