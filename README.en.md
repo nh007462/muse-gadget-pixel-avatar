@@ -93,7 +93,7 @@ Pushing changes under `art/` (etc.) runs GitHub Actions
 1. Convert job: `tools/convert.py` turns the PNGs into a C header
    (`muse_pixel_art.h`).
 2. Build job: checks out the fork `nh007462/muse-gadget-sdk` (branch
-   `tema-port`, pinned to commit `3e2dd9c`) and overlays this repo's
+   `tema-port`, pinned to commit `2cf01d7`) and overlays this repo's
    `firmware/muse_pixel.c` plus the generated header into
    `esp32/components/muse/avatar/`.
 3. Builds with ESP-IDF **v6.0.3** (the `espressif/idf:v6.0.3` container),
@@ -140,6 +140,12 @@ while drawing.
 
 ## Known limitations
 
+- **The production device line is separate from CI.** The device runs the
+  fork's `spiral-dizzy` branch (fw `1.0.0+ged5c4230`, round 28), where the
+  switchable packs (Built-in / Tema / TemaOnStage1) and the featureless-base
+  pack format are built. The CI pin (`tema-port` `2cf01d7`) is deliberately
+  kept for verifying the legacy Tema path (pack registry: DESIGN.md §8.8,
+  in Japanese).
 - **The first CI run may need adjustments.** The workflow follows the SDK's
   own build recipe, but it could not be run end-to-end from the environment
   where this repo was prepared. If it fails, check the log — it is usually
@@ -159,7 +165,7 @@ while drawing.
 |---|---|
 | `art/` | The PNGs to draw (the legacy Tema pack; the only place you need to edit) |
 | `packs/<id>/` | Additional pack art sources (pack.json + part PNGs) |
-| `editor/` | The pack-aware pixel editor (static web app) |
+| `editor/` | The pack-aware pixel editor (static web app). Day-to-day editing uses the Space editor (see EDITOR.md, in Japanese); this is the standalone build |
 | `tools/convert.py` | PNG → C header converter (`--pack <id>` for pack mode) |
 | `tools/palette.py` | Palette definition (for the converter) |
 | `tools/template_part.bin` | Part map for seam handling (extracted from the current renderer) |

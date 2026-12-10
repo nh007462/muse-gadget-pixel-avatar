@@ -73,34 +73,52 @@ round-panel view (466×466, circularly masked, dark outside).
 
 1. パックを選び、上部のパーツ一覧から編集するパーツを選びます（初期状態
    では現在のパックの絵がテンプレートとして読み込まれています）。
-2. 色はレンダラーの実効パレット（`tools/palette.py`）に制限されています。
+2. 色はレンダラーの実効パレット（`tools/palette.py`）が基本です。
+   ベースにはカスタム色を追加でき、固定色と合わせて合計 256 色まで
+   使えます（書き出し時、`tools/convert.py` が最寄りのレンダラー色へ
+   量子化します）。
    スタンプ系パーツは `tools/convert.py` の役割色（目なら `#`=虹彩・`g`=淡緑・
    `o`=反射）のみ使えます。透明は消しゴムか透明スウォッチで置きます。
-3. ツール: ペン / 消しゴム / 塗りつぶし / スポイト、ズーム、グリッド表示
+3. ツール: ペン / 消しゴム（サイズ 1×1–16×16、既定はペン 1・消しゴム 3）/
+   塗りつぶし / スポイト、ズーム、グリッド表示
    切替、丸ガイド切替、元に戻す・やり直し、全消し、テンプレートに戻す。
    目（開き）には左右反転表示（ファイルは片目のまま）もあります。
+   パックごとに「ビルド枠」（独立した絵のセット）を複数持てます
+   （追加・コピー・名前変更・削除）。
 4. プレビューは静止ポーズで、選択中パックのアンカー（レンダラーの式で
    算出）に合成した「待機中の顔」の近似です。眉・頬の手続き描画は、
    絵に焼き込んでいるパック（NO_BROWS / NO_BLUSH）では重ねません。
 5. 書き出し: パーツごとに PNG、または一括 ZIP 保存できます（下記）。
 
 編集内容はブラウザの localStorage に自動保存されます（端末内のみ、
-パック別）。
+パック別・枠別）。ベース行の保存形式は Space 版エディタと共通の
+拡張コーデック（パレット番号 0–255）です。なお、実運用の編集は
+Space 版エディタ（ドット修正（テマ））が正で、こちらは単体で動く版です
+（差異の詳細はリポジトリ直下の `EDITOR.md` の 2026-12-11 追補）。
 
 1. Pick a pack, then a part (each pack's current art is preloaded as
    its template).
-2. Colours are restricted to the renderer's effective palette; stamp
-   parts use only the role colours defined by `tools/convert.py`.
-3. Tools: pen / eraser / fill / pick, zoom, grid-lines toggle,
+2. Base colours start from the renderer's effective palette and can be
+   extended with custom colours (256 entries in total; export
+   quantises them to the nearest renderer colour). Stamp parts use
+   only the role colours defined by `tools/convert.py`.
+3. Tools: pen / eraser (sizes 1×1–16×16; defaults pen 1, eraser 3) /
+   fill / pick, zoom, grid-lines toggle,
    panel-guide toggle, undo/redo, clear, reset-to-template, and a
-   flipped view for the open eye.
+   flipped view for the open eye. Each pack can hold several local
+   build slots (independent art sets: add / duplicate / rename /
+   delete).
 4. The preview composites the parts at the active pack's anchors
    (renderer formulas, static pose) — an approximation of the idle
    face. Procedural brows/blush are not overlaid for packs that bake
    them into the art (NO_BROWS / NO_BLUSH).
 5. Export per-part PNGs or one ZIP (below).
 
-Edits auto-save to the browser's localStorage (on-device only, per pack).
+Edits auto-save to the browser's localStorage (on-device only, per pack
+and slot). Base rows are stored in the extended codec shared with the
+Space editor (palette indices 0–255). Day-to-day editing uses the
+Space editor; this is the standalone build (see the 2026-12-11
+addendum in the repo-root `EDITOR.md` for the exact differences).
 
 ## 格納レイアウト / Storage layout (ZIP)
 

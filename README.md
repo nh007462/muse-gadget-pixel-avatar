@@ -83,7 +83,7 @@ Muse ガジェットのピクセルアバター（てま）の**ベース絵を�
 
 1. 変換ジョブ: PNG を `tools/convert.py` で C 言語ヘッダ（`muse_pixel_art.h`）に変換
 2. ビルドジョブ: フォーク `nh007462/muse-gadget-sdk`（ブランチ `tema-port`、
-   コミット `3e2dd9c` に固定）を checkout し、このリポジトリの
+   コミット `2cf01d7` に固定）を checkout し、このリポジトリの
    `firmware/muse_pixel.c` と生成ヘッダを `esp32/components/muse/avatar/` に重ねる
 3. ESP-IDF **v6.0.3**（`espressif/idf:v6.0.3` コンテナ）で Waveshare S3 1.75C の
    Muse Gadget プロファイル（esp32s3）をビルド
@@ -126,6 +126,11 @@ python3 tools/convert.py --pack chibi   # packs/chibi/ → muse_pixel_art_chibi.
 
 ## 既知の制限
 
+- **実機の現行ラインは CI と別系統です。** 実機ではフォークの `spiral-dizzy`
+  ブランチ（fw `1.0.0+ged5c4230`、round 28）が動いており、パック切替
+  （Built-in / Tema / TemaOnStage1）と特徴なしベースのパックはそちらで
+  ビルドされます。CI のピン（`tema-port` `2cf01d7`）はレガシー Tema 経路の
+  検証用に意図的に据え置かれています（パックレジストリは DESIGN.md §8.8）。
 - **CI の初回実行は調整が要るかもしれません。** ワークフローは SDK 本家の
   ビルド手順に合わせて組んでありますが、この環境からは完走確認ができません。
   失敗したらログを見て直してください（大抵はパスや sdkconfig の差異です）。
@@ -144,7 +149,7 @@ python3 tools/convert.py --pack chibi   # packs/chibi/ → muse_pixel_art_chibi.
 |---|---|
 | `art/` | 描く PNG（レガシーパック Tema。ここだけ編集すれば OK） |
 | `packs/<id>/` | 追加パックのアート源（pack.json ＋パーツ PNG） |
-| `editor/` | パック対応ピクセルエディタ（静的 Web アプリ） |
+| `editor/` | パック対応ピクセルエディタ（静的 Web アプリ）。実運用の編集は Space 版エディタ（下記 EDITOR.md）が正で、こちらは単体で動く版 |
 | `tools/convert.py` | PNG → C ヘッダ変換器（`--pack <id>` でパックモード） |
 | `tools/palette.py` | パレット定義（変換器用） |
 | `tools/template_part.bin` | 継ぎ目判定用の部位マップ（今のレンダラーから抽出） |

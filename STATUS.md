@@ -294,3 +294,118 @@ v3 レーンの配置変更（再フィット等）はデータ更新として�
   詳細は EDITOR.md 追記（2026-12-08）。
 
 - 2026-12-08: Grid-size expansion (>128) closed out — decision record. On-device PXBENCH baselines (total avg/p95 ms): grid 128: 28.75/46.99, 192: 41.51/43.50, 233: 54.40/56.90, 256: 60.47/65.41. A bounded fill-optimization attempt (PC Claude Code, on the since-deleted branch grid-fill-opt) brought grid 192 to a pooled total avg of 29.54 ms (inside the ≤30.19 ms bar) but its phase p95s (SPEAKING 30.80 / THINKING 28.95 / DIZZY 28.84 ms) all exceeded the grid-128 equivalence bars (28.75 / 27.57 / 27.67 ms), and grid 256 averaged 42.10 ms against the 30.19 ms bar — verdict: INFEASIBLE; production stays at grid 128 (Hayashi decision 2026-12-08). The fill techniques themselves (S1–S5: span walk, hoisted arm tests, face-shade fast path, tightened aura bounds, fill_poly active edge table) are grid-independent and are RETAINED for grid 128 on tema-port `678ec3003ed3eea2281c933718adabc04dfe4c9d` (on-device at grid 128: total 28.75 → 20.83 ms avg, rendered output 0-diff). All >128 machinery was then removed: fork branches grid-support and grid-fill-opt deleted, the grid-switching patch discarded, the editor's grid switcher reverted to 128-only, and the benchmark/optimization work folders deleted (their RESULTS numbers are preserved in this entry).
+
+- 2026-12-10: Round 27 — featureless-base migration (device line
+  spiral-dizzy). Both production packs (Tema / TemaOnStage1) were
+  rebuilt so their bases carry NO brows/eyes/mouth: all facial
+  features live in parts (stamps), including new neutral-brow parts
+  cut from the old bases. Feature removal sites were inpainted
+  (Tema 531 cells / TemaOnStage1 529 cells). Acceptance was
+  composite equality with the pre-migration architecture: all
+  12 states × both packs composited cell-for-cell identical
+  (every diff = 0). Firmware `1.0.0+g6292bac6`; pack hashes after
+  migration: Tema `c390f11d`, TemaOnStage1 `90170f61`, Built-in
+  `e2f750f7` (unchanged). A full pre-migration backup (both Space
+  slots' art + all parts, pre-migration headers, hash ledger) is
+  kept with the work records; rollback = the round-26 firmware.
+  Architecture: DESIGN.md §8.6–§8.7.
+
+- 2026-12-10: Round 28 — stray-dot cleanup + watch-face removal.
+  A black dot below the left eye, traced to the Space's open/wide/
+  sparkle left-eye parts (present since the round-12 animation
+  set), was cleared in the Space (192 'g'-encoded cells across all
+  eye parts × both slots) together with 64 stale context cells;
+  the composite diff vs round 27 is exactly those cells. The
+  standalone watch face was removed from the settings UI (face
+  selection consolidated to the pixel avatar). Firmware
+  `1.0.0+ged5c4230` on spiral-dizzy @ `ed5c423` (pushed,
+  ls-remote verified). Current registry: Built-in `e2f750f7`
+  (upstream stock art, native 64×64) / Tema `e35a1ab5`
+  (frame 384 @ y+24) / TemaOnStage1 `70aff3c9` (frame 376 @ y+20).
+  Registry limit 15 packs; a current-format pack is ≈134 KB of
+  tables; the firmware is ≈4.13 MB on 16 MB flash (DESIGN.md §8.8).
+
+## 13-character programme (summary; full record kept with the work files)
+
+Pixel-art source sets for the 13 non-Temari characters are being
+produced in the dot-editor Space (featureless base + eye/brow/mouth
+parts per character), for later conversion into gadget packs.
+
+- Method: **generate-first** — a pixel-art-style image is generated
+  with balance adjusted from Temari's base art and the reference
+  photos, then fixed against that image; separately, parts are
+  measured properly (Temari and each character measured in the
+  photos, expressed relative to photo-Temari, normalised per photo
+  — including by the ball-chain bead diameter as a physical scale —
+  and mapped onto pixel-Temari's anchors). Measurements win over
+  the generated image on conflict.
+- Eye model (final): every eye is exactly **2 colours + the white
+  highlight** — one dark colour (pupil + dark iris mass + lashes/
+  outline) and ONE flat iris colour in the character's own photo
+  colour, with the dark share larger than the colour share. The
+  eyeball ellipse (shape AND highlight position) is a single master
+  stamp shared by all characters; per-character variation is only
+  how much the top of the ellipse is cut off by the upper eyelid
+  (her eye openness), plus recolour and a recorded placement
+  offset. The coloured iris pattern is likewise one shared stamp
+  (Temari's as master), recoloured per character.
+- Conformance: builds are checked against TEMARI_ANCHORS (the
+  measured geometry of Temari's current pixel art: chin line is
+  absolute — 61 face columns, face bbox x35–95 × y38–90, torso
+  rows y90–103 with max width 80 at y90, silhouette x15–113 ×
+  y1–125), and every character's report must carry a measured
+  conformance table; any deviation is a fail until rebuilt and
+  re-measured. Proportions are matched first, then each balance is
+  compared visually against the character's reference photo, with
+  an audit loop (re-measure + re-check) repeated until clean.
+- State: phase 1 complete — generate-first builds and audits exist
+  for all 13; per the phase-1 reports none is yet a full pass
+  (remaining items are eye-geometry deltas against the fixed
+  ellipse targets, hair/head deviations, and unverified lash/brow
+  items). Phase 2 (the revision chain: normalisation → eye-model
+  clauses → anchor conformance, plus faithful rebuilds where a
+  build diverged from its generated base) is pending. No character
+  art files are kept in this repository; the programme is recorded
+  here as documentation only.
+
+- 2026-12-11: Repository sync (docs + standalone editor).
+  - DESIGN.md: top matter and §6 now state the two lines plainly —
+    CI/legacy target = SDK fork `tema-port` pinned at `2cf01d7`;
+    production device line = `spiral-dizzy` @ `ed5c423`
+    (fw `1.0.0+ged5c4230`, round 28). New §8.6 (featureless-base
+    architecture), §8.7 (descriptor + framing: pointer-only
+    descriptor, frame_px/frame_y, hair mask, NVS `px_art`), §8.8
+    (round-28 pack registry). §9 (pack hash) unchanged.
+  - SDK pin decision: **(b) leave the pin, document the
+    divergence.** The CI pin stays on `tema-port` `2cf01d7` (the
+    committed build.yml already pinned it; only a stale local
+    working copy said otherwise and was repaired to match). The
+    pin verifies the legacy Tema path; production packs are built
+    on spiral-dizzy. Re-pinning CI to the production line was not
+    done because CI green after such a change could not be
+    verified from this environment; DESIGN.md §6 records that a
+    re-pin requires that re-verification first.
+  - README.md / README.en.md: pin reference updated
+    (`3e2dd9c` → `2cf01d7`), production-line divergence noted,
+    editor row now distinguishes the standalone editor from the
+    production Space editor.
+  - Editor (Part B): ported from the production Space editor —
+    the extended row codec for base rows (templates migrated,
+    decode-verified cell-identical; legacy localStorage saves
+    still load), pen/eraser sizes 1–16 with footprint preview,
+    per-pack custom colours (256-entry palette total), and local
+    per-pack build slots (add/duplicate/rename/delete, stored in
+    localStorage). Documented-only differences (no fake parity):
+    no server autosave (localStorage instead), slots are local
+    rather than server-shared, and stamp parts keep their
+    role-character encoding by design. Verification: codec unit
+    tests (spec examples, full 0–255 round-trip, invalid forms
+    rejected), template equivalence for both packs, Tema base
+    cross-checked against `art/base.png` via tools/palette.py
+    (0 mismatches), and a headless page run (init, pack/slot
+    switching, custom-colour paint + extended serialisation,
+    legacy save load, 5×5 brush = exactly 25 cells, save/reload).
+    Details: EDITOR.md addendum (2026-12-11).
+  - Grid decision cross-reference: production stays at grid 128
+    only — see the 2026-12-08 closeout entry above (not
+    re-recorded here).

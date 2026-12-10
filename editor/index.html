@@ -68,8 +68,8 @@
 <body>
 <header>
   <h1>ピクセルアバターエディタ<span class="en">Pixel Avatar Editor</span></h1>
-  <p>Muse ガジェットのピクセルアバターのパーツを描くためのエディタです（内部グリッドは 128 固定）。複数のアートパック（Tema / Chibi / 読み込んだパック）に対応し、パーツ寸法とプレビューのアンカーはパック定義（pack.json）から読みます。実機パネルは丸い（466×466）ため、丸ガイドと丸パネルプレビューで「頭が切れる」類の問題を描画中に確認できます。色はレンダラーのパレットに制限されています。<br>
-     Draw the gadget pixel-avatar parts, per art pack. Part sizes and preview anchors come from the pack definition (pack.json); the round-panel guide and preview show clipping before it reaches the device. Colours are restricted to the renderer palette, exactly as tools/convert.py expects.</p>
+  <p>Muse ガジェットのピクセルアバターのパーツを描くためのエディタです（内部グリッドは 128 固定）。複数のアートパック（Tema / Chibi / 読み込んだパック）に対応し、パーツ寸法とプレビューのアンカーはパック定義（pack.json）から読みます。実機パネルは丸い（466×466）ため、丸ガイドと丸パネルプレビューで「頭が切れる」類の問題を描画中に確認できます。色はレンダラーのパレットが基本で、ベースにはカスタム色（合計 256 色まで）を追加できます（書き出し時は convert.py が最寄りのレンダラー色へ量子化します）。<br>
+     Draw the gadget pixel-avatar parts, per art pack. Part sizes and preview anchors come from the pack definition (pack.json); the round-panel guide and preview show clipping before it reaches the device. Base colours start from the renderer palette and can be extended with custom colours (256 entries total); tools/convert.py quantises custom colours to the nearest renderer colour on export.</p>
 </header>
 <main>
   <section>
@@ -82,6 +82,16 @@
     </div>
     <p class="note">ジオメトリ（パーツ寸法・アンカー）はパック定義から読みます。定義を差し替えれば、寸法もプレビュー配置もコード変更なしに追随します。<br>
     Geometry (part sizes, anchors) is read from the pack definition — swap the definition and the editor follows, no code change.</p>
+    <div class="group-label">ビルド枠 / Build slots（この端末内）</div>
+    <div class="chips" id="slotList"></div>
+    <div class="subbar">
+      <button id="slotAddBtn">枠を追加<span style="font-size:11px"> Add</span></button>
+      <button id="slotCopyBtn">現在の枠をコピー<span style="font-size:11px"> Duplicate</span></button>
+      <button id="slotRenameBtn">名前変更<span style="font-size:11px"> Rename</span></button>
+      <button id="slotDelBtn">枠を削除<span style="font-size:11px"> Delete</span></button>
+    </div>
+    <p class="note">枠はパックごとに独立した絵のセットで、この端末の localStorage に保存されます。Space 版エディタのサーバー保存スロットとは別物です。<br>
+    Slots are independent art sets per pack, stored in this browser's localStorage only (not the Space editor's server-side slots).</p>
   </section>
 
   <section>
@@ -97,7 +107,22 @@
       <button data-tool="fill">🪣 塗り<span style="font-size:11px"> Fill</span></button>
       <button data-tool="pick">スポイト<span style="font-size:11px"> Pick</span></button>
     </div>
+    <div class="subbar" id="brushRow">
+      <span id="brushLabel" style="font-size:12px">ペンサイズ / Pen size</span>
+      <span id="brushPresets" style="display:flex;gap:4px"></span>
+      <button id="brushMinus">−</button>
+      <input type="range" id="brushRange" min="1" max="16" step="1" value="1" style="flex:1">
+      <button id="brushPlus">＋</button>
+      <span class="zoomval" id="brushVal">1×1</span>
+    </div>
     <div class="palette" id="palette"></div>
+    <div class="subbar" id="customColorRow" style="display:none">
+      <span style="font-size:12px">カスタム色 / Custom</span>
+      <input type="color" id="customColorPick" value="#ff0000">
+      <button id="addColorBtn">色を追加<span style="font-size:11px"> Add</span></button>
+      <button id="delColorBtn">選択中のカスタム色を削除<span style="font-size:11px"> Delete</span></button>
+      <span class="note" id="customColorCount"></span>
+    </div>
     <div class="selname" id="selName"></div>
     <div class="canvas-wrap"><canvas id="editCanvas" width="128" height="128"></canvas></div>
     <div class="subbar">
@@ -167,6 +192,21 @@ const PAL_BY_NAME = {};
 PAL.forEach((p, i) => PAL_BY_NAME[p.name] = i);
 const rgbOf = name => PAL[PAL_BY_NAME[name]].rgb;
 const hexOf = rgb => '#' + rgb.map(v => v.toString(16).padStart(2, '0')).join('');
+/* Effective palette for the base grid: the fixed renderer palette
+ * (indices 0..31) plus the active pack's custom colours (32..255,
+ * at most 256 entries in total, as in the Space). Custom colours are
+ * an editor-side extension: PNG export writes their RGB, and
+ * tools/convert.py quantises them to the nearest renderer colour. */
+function palEntry(v) {
+  if (v < 0) return null;
+  if (v < PAL.length) return PAL[v];
+  const c = (typeof P !== 'undefined' && P && P.customPal) ? P.customPal[v - PAL.length] : null;
+  return c || null;
+}
+function palRgb(v) {
+  const e = palEntry(v);
+  return e ? e.rgb : [255, 0, 255];   // out-of-range marker (must not occur)
+}
 
 /* ---------------- part definitions ----------------
  * Sizes are NOT here: they come from the active pack's definition
@@ -258,26 +298,74 @@ let state = null;             // active pack's {base, stamps}
 const pw = p => p.id === 'base' ? curGrid : P.def.stamps[p.id].w;
 const ph = p => p.id === 'base' ? curGrid : P.def.stamps[p.id].h;
 
-const CH = '0123456789abcdefghijklmnopqrstuv';  // base cell encoding in DATA
+/* ---------------- row codec (extended, Space-compatible) ------------
+ * One codec for palette-indexed rows, identical to the dot-editor
+ * Space's part-row encoding:
+ *   '.' = transparent; '0'-'9' = 0-9; 'a'-'z' = 10-35; 'A'-'Z' = 36-61;
+ *   index >= 62: k '~' chars + one char c = 62*k + value(c)
+ *   (62='~0', 100='~C', 123='~Z', 124='~~0', 200='~~~e', 255='~~~~7').
+ * Canonical minimal form on encode; '~.', a trailing '~' and values
+ * > 255 are invalid on decode. Cell values are palette indices
+ * 0..255, with -1 as the transparent sentinel in memory.
+ * The legacy encoding ('~' = transparent, 32 chars) is kept read-only
+ * for pre-sync localStorage saves (see decodeBaseRowLegacy).          */
+const EXT_CH = '0123456789abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
+function encodeRowExt(cells) {
+  let s = '';
+  for (let i = 0; i < cells.length; i++) {
+    const v = cells[i];
+    if (v < 0) { s += '.'; continue; }
+    if (v > 255) throw new Error('ext codec: cell value out of range: ' + v);
+    if (v < 62) s += EXT_CH[v];
+    else { const k = Math.floor(v / 62); s += '~'.repeat(k) + EXT_CH[v - 62 * k]; }
+  }
+  return s;
+}
+function decodeRowExt(str, width) {
+  const out = [];
+  let i = 0;
+  while (i < str.length) {
+    const c = str[i];
+    if (c === '.') { out.push(-1); i++; continue; }
+    if (c === '~') {
+      let k = 0;
+      while (i < str.length && str[i] === '~') { k++; i++; }
+      if (i >= str.length) throw new Error('ext codec: trailing ~');
+      const v = EXT_CH.indexOf(str[i]);
+      if (v < 0) throw new Error('ext codec: invalid char after ~: ' + str[i]);
+      const val = 62 * k + v;
+      if (val > 255) throw new Error('ext codec: value out of range: ' + val);
+      out.push(val); i++; continue;
+    }
+    const v = EXT_CH.indexOf(c);
+    if (v < 0) throw new Error('ext codec: invalid char: ' + c);
+    out.push(v); i++;
+  }
+  if (width !== undefined && out.length !== width)
+    throw new Error('ext codec: decoded width ' + out.length + ' != ' + width);
+  return out;
+}
+const CH = '0123456789abcdefghijklmnopqrstuv';  // legacy base encoding (pre-sync saves only)
+function decodeBaseRowLegacy(row, a, y) {
+  for (let x = 0; x < 128; x++) {
+    const c = row[x];
+    a[y * 128 + x] = (c === '~') ? -1 : CH.indexOf(c);
+  }
+}
 function decodeBaseRows(rows) {
   const a = new Int16Array(128 * 128);
   rows.forEach((row, y) => {
-    for (let x = 0; x < 128; x++) {
-      const c = row[x];
-      a[y * 128 + x] = (c === '~') ? -1 : CH.indexOf(c);
-    }
+    const cells = decodeRowExt(row, 128);
+    for (let x = 0; x < 128; x++) a[y * 128 + x] = cells[x];
   });
   return a;
 }
 function encodeBase(a, w) {
   const rows = [];
   for (let y = 0; y < w; y++) {
-    let s = '';
-    for (let x = 0; x < w; x++) {
-      const v = a[y * w + x];
-      s += (v < 0) ? '~' : CH[v];
-    }
-    rows.push(s);
+    const row = [];
+    for (let x = 0; x < w; x++) row.push(a[y * w + x]);
+    rows.push(encodeRowExt(row));
   }
   return rows.join('/');
 }
@@ -304,21 +392,25 @@ function registerPack(def, data, makeTemplate) {
     base: decodeBaseRows(data.base),
     stamps: cloneStamps(data.stamps),
   };
+  const st = { base: template.base.slice(), stamps: cloneStampArrays(template.stamps) };
   packRt[def.id] = {
     def, template,
-    state: { base: template.base.slice(), stamps: cloneStampArrays(template.stamps) },
+    slots: [{ name: 'スロット 1', state: st }],
+    curSlot: 0,
+    customPal: [],
+    state: st,
   };
-  if (makeTemplate) return packRt[def.id];
   return packRt[def.id];
 }
 function freshState(rt) {
   return { base: rt.template.base.slice(), stamps: cloneStampArrays(rt.template.stamps) };
 }
 
-function serialize(id) {
-  if (id === 'base') return encodeBase(state.base, curGrid);
-  return state.stamps[id].map(r => r.join('')).join('/');
+function serializeFrom(st, id) {
+  if (id === 'base') return encodeBase(st.base, curGrid);
+  return st.stamps[id].map(r => r.join('')).join('/');
 }
+function serialize(id) { return serializeFrom(state, id); }
 const initSerCache = {};
 function templateSer(id) {
   const key = curPackId + ':' + id;
@@ -338,10 +430,19 @@ function parseSaveFor(def, o) {
   try {
     if (!o || typeof o.base !== 'string') return null;
     const rows = o.base.split('/');
-    if (rows.length !== 128 || rows.some(r => r.length !== 128)) return null;
+    if (rows.length !== 128) return null;
     const base = new Int16Array(128 * 128);
-    rows.forEach((row, y) => { for (let x = 0; x < 128; x++) {
-      const c = row[x]; base[y * 128 + x] = (c === '~') ? -1 : CH.indexOf(c); } });
+    if (o.fmt === 'ext1') {
+      /* extended codec: string length varies (escapes), so the
+       * decoded width is what decodeRowExt validates. */
+      rows.forEach((row, y) => {
+        const cells = decodeRowExt(row, 128);
+        for (let x = 0; x < 128; x++) base[y * 128 + x] = cells[x];
+      });
+    } else {
+      if (rows.some(r => r.length !== 128)) return null;
+      rows.forEach((row, y) => decodeBaseRowLegacy(row, base, y));
+    }
     const rt = packRt[def.id];
     const stamps = {};
     for (const p of PARTS) {
@@ -353,6 +454,38 @@ function parseSaveFor(def, o) {
       else stamps[p.id] = rt.template.stamps[p.id].map(r => r.slice());
     }
     return { base, stamps };
+  } catch (e) { return null; }
+}
+function parseSaveObj(def, o) {
+  /* v3 pack save -> {slots, curSlot, customPal}; accepts both the
+   * multi-slot shape and the legacy single-state shape. */
+  try {
+    if (!o) return null;
+    let slotObjs = null, curSlot = 0;
+    if (Array.isArray(o.slots) && o.slots.length) {
+      slotObjs = o.slots;
+      if (Number.isInteger(o.cur) && o.cur >= 0 && o.cur < o.slots.length) curSlot = o.cur;
+    } else if (typeof o.base === 'string') {
+      slotObjs = [{ name: null, base: o.base, stamps: o.stamps, fmt: o.fmt }];
+    }
+    if (!slotObjs) return null;
+    const slots = [];
+    for (const so of slotObjs) {
+      const st = parseSaveFor(def, so);
+      if (!st) return null;
+      slots.push({ name: (typeof so.name === 'string' && so.name) ? so.name : null, state: st });
+    }
+    slots.forEach((s, i) => { if (!s.name) s.name = 'スロット ' + (i + 1); });
+    const customPal = [];
+    if (Array.isArray(o.customPal)) {
+      for (const c of o.customPal) {
+        if (PAL.length + customPal.length >= 256) break;
+        if (c && Array.isArray(c.rgb) && c.rgb.length === 3)
+          customPal.push({ name: String(c.name || 'CUSTOM'),
+            rgb: c.rgb.map(v => Math.max(0, Math.min(255, v | 0))) });
+      }
+    }
+    return { slots, curSlot, customPal };
   } catch (e) { return null; }
 }
 function loadLS() {
@@ -387,9 +520,13 @@ function saveLS() {
     for (const id in packRt) {
       const rt = packRt[id];
       if (rt.def.imported) o.defs.push(packJsonOf(rt.def));
-      const s = { base: encodeBase(rt.state.base, 128), stamps: {} };
-      for (const sid in rt.state.stamps)
-        s.stamps[sid] = rt.state.stamps[sid].map(r => r.join(''));
+      const s = { fmt: 'ext1', cur: rt.curSlot, customPal: rt.customPal, slots: [] };
+      for (const slot of rt.slots) {
+        const so = { name: slot.name, fmt: 'ext1', base: encodeBase(slot.state.base, 128), stamps: {} };
+        for (const sid in slot.state.stamps)
+          so.stamps[sid] = slot.state.stamps[sid].map(r => r.join(''));
+        s.slots.push(so);
+      }
       o.packs[id] = s;
     }
     localStorage.setItem(LS_KEY3, JSON.stringify(o));
@@ -412,8 +549,10 @@ function pushHist(id) {
 function applySer(id, s) {
   if (id === 'base') {
     const rows = s.split('/');
-    rows.forEach((row, y) => { for (let x = 0; x < curGrid; x++) {
-      const c = row[x]; state.base[y * curGrid + x] = (c === '~') ? -1 : CH.indexOf(c); } });
+    rows.forEach((row, y) => {
+      const cells = decodeRowExt(row, curGrid);
+      for (let x = 0; x < curGrid; x++) state.base[y * curGrid + x] = cells[x];
+    });
   } else {
     state.stamps[id] = s.split('/').map(r => r.split(''));
   }
@@ -543,6 +682,12 @@ function buildPalette() {
     });
     mkSw(null, '透明 / Transparent', curColor === -1 && tool !== 'eraser',
       () => { curColor = -1; tool = 'pencil'; syncTools(); buildPalette(); });
+    (P.customPal || []).forEach((c, j) => {
+      const idx = PAL.length + j;
+      mkSw(hexOf(c.rgb), c.name + ' ' + hexOf(c.rgb) + ' (#' + idx + ')',
+        curColor === idx && tool !== 'eraser',
+        () => { curColor = idx; tool = 'pencil'; syncTools(); buildPalette(); });
+    });
   } else {
     for (const ch in p.roles) {
       const rgb = rgbOf(p.roles[ch]);
@@ -554,6 +699,14 @@ function buildPalette() {
     mkSw(null, '. · 透明 / Transparent', curChar === '.' && tool !== 'eraser',
       () => { curChar = '.'; tool = 'pencil'; syncTools(); buildPalette(); });
   }
+  /* custom-colour controls belong to the base part only */
+  $('customColorRow').style.display = (p.type === 'base') ? '' : 'none';
+  if (p.type === 'base') {
+    $('customColorCount').textContent =
+      'カスタム ' + (P.customPal || []).length + ' 色（合計 ' +
+      (PAL.length + (P.customPal || []).length) + ' / 256）';
+    $('delColorBtn').disabled = !(curColor >= PAL.length);
+  }
   updateSelName();
 }
 function updateSelName() {
@@ -562,7 +715,7 @@ function updateSelName() {
   if (tool === 'eraser') html = '消しゴム（透明）/ Eraser';
   else if (p.type === 'base') {
     html = curColor < 0 ? '透明 / Transparent'
-      : '選択色: <b>' + PAL[curColor].name + '</b> ' + hexOf(PAL[curColor].rgb);
+      : '選択色: <b>' + (palEntry(curColor) ? palEntry(curColor).name : '?') + '</b> ' + hexOf(palRgb(curColor));
   } else {
     html = curChar === '.' ? '透明 / Transparent'
       : '選択色: <b>' + curChar + ' · ' + p.roles[curChar] + '</b> ' + hexOf(rgbOf(p.roles[curChar]));
@@ -573,10 +726,128 @@ function syncTools() {
   document.querySelectorAll('#tools button').forEach(b =>
     b.className = (b.dataset.tool === tool) ? 'on' : '');
   updateSelName();
+  syncBrushUI();
 }
 document.querySelectorAll('#tools button').forEach(b => {
   b.onclick = () => { tool = b.dataset.tool; syncTools(); buildPalette(); };
 });
+
+/* ---------------- brush sizes (pen / eraser, 1..16) ---------------
+ * Same ranges and defaults as the Space editor: pen 1x1, eraser 3x3,
+ * selectable 1..16 via presets, a slider and steppers. The row binds
+ * to the active tool (pen size for the pencil, eraser size for the
+ * eraser); fill and pick always work on single cells / areas.       */
+let penSize = 1, eraserSize = 3;
+const BRUSH_PRESETS = [1, 2, 3, 5, 8, 12, 16];
+function brushSize() { return tool === 'eraser' ? eraserSize : penSize; }
+function setBrushSize(n) {
+  n = Math.max(1, Math.min(16, n | 0));
+  if (tool === 'eraser') eraserSize = n; else penSize = n;
+  syncBrushUI();
+  renderEdit();
+}
+function syncBrushUI() {
+  const isE = tool === 'eraser';
+  $('brushLabel').textContent = isE ? '消しゴムサイズ / Eraser size' : 'ペンサイズ / Pen size';
+  $('brushRange').value = brushSize();
+  $('brushVal').textContent = brushSize() + '×' + brushSize();
+  document.querySelectorAll('#brushPresets button').forEach(b =>
+    b.className = 'chip' + (parseInt(b.dataset.size, 10) === brushSize() ? ' on' : ''));
+  $('brushRow').style.opacity = (tool === 'pencil' || tool === 'eraser') ? '1' : '0.45';
+}
+BRUSH_PRESETS.forEach(n => {
+  const b = document.createElement('button');
+  b.className = 'chip'; b.dataset.size = n; b.textContent = n;
+  b.onclick = () => setBrushSize(n);
+  $('brushPresets').appendChild(b);
+});
+$('brushRange').addEventListener('input', e => setBrushSize(parseInt(e.target.value, 10)));
+$('brushMinus').onclick = () => setBrushSize(brushSize() - 1);
+$('brushPlus').onclick = () => setBrushSize(brushSize() + 1);
+
+/* ---------------- custom colours (base palette extension) ----------
+ * Per-pack custom colours extend the base palette from index 32 up
+ * to a 256-entry total (the Space's per-slot palette model). They
+ * persist in the local save alongside the pack's slots.            */
+$('addColorBtn').onclick = () => {
+  if (PAL.length + P.customPal.length >= 256) {
+    alert('パレットは合計 256 色までです / The palette is full (256 colours)');
+    return;
+  }
+  const hex = $('customColorPick').value;
+  const rgb = [parseInt(hex.slice(1, 3), 16), parseInt(hex.slice(3, 5), 16),
+               parseInt(hex.slice(5, 7), 16)];
+  const idx = PAL.length + P.customPal.length;
+  P.customPal.push({ name: 'CUSTOM_' + idx, rgb });
+  curColor = idx; tool = 'pencil'; syncTools(); buildPalette(); saveLS();
+};
+$('delColorBtn').onclick = () => {
+  if (curColor < PAL.length) return;
+  const idx = curColor, j = idx - PAL.length;
+  if (!confirm('カスタム色 #' + idx + ' を削除しますか？使われているセルは透明になり、後ろの色番号が繰り上がります。\nDelete custom colour #' + idx + '? Cells using it become transparent and later indices shift down.')) return;
+  P.customPal.splice(j, 1);
+  for (const slot of P.slots) {
+    const b = slot.state.base;
+    for (let i = 0; i < b.length; i++) {
+      if (b[i] === idx) b[i] = -1;
+      else if (b[i] > idx) b[i] = b[i] - 1;
+    }
+  }
+  curColor = 9;
+  buildPalette(); renderEdit(); renderPreviews(); refreshChips(); saveLS();
+};
+
+/* ---------------- build slots (local, per pack) --------------------
+ * Independent base+parts sets per pack, stored in localStorage.
+ * This mirrors the Space's build frames concept, but the storage is
+ * this browser only — the Space's slots live server-side. Switching
+ * a slot clears that pack's undo history (history is per slot in
+ * effect, and stale serialisations must not cross slots).          */
+function buildSlotList() {
+  const host = $('slotList');
+  host.innerHTML = '';
+  P.slots.forEach((slot, i) => {
+    const b = document.createElement('button');
+    b.className = 'chip' + (i === P.curSlot ? ' on' : '');
+    b.textContent = slot.name;
+    b.onclick = () => { if (i !== P.curSlot) switchSlot(i); };
+    host.appendChild(b);
+  });
+  $('slotDelBtn').disabled = P.slots.length <= 1;
+}
+function switchSlot(i) {
+  P.curSlot = i;
+  P.state = P.slots[i].state;
+  state = P.state;
+  for (const k in histAll) if (k.startsWith(curPackId + ':')) delete histAll[k];
+  buildSlotList();
+  buildPartList();
+  selectPart('base');
+  renderPreviews();
+  saveLS();
+}
+$('slotAddBtn').onclick = () => {
+  P.slots.push({ name: 'スロット ' + (P.slots.length + 1), state: freshState(P) });
+  switchSlot(P.slots.length - 1);
+};
+$('slotCopyBtn').onclick = () => {
+  const src = P.slots[P.curSlot];
+  const st = { base: src.state.base.slice(), stamps: cloneStampArrays(src.state.stamps) };
+  P.slots.push({ name: src.name + ' コピー', state: st });
+  switchSlot(P.slots.length - 1);
+};
+$('slotRenameBtn').onclick = () => {
+  const slot = P.slots[P.curSlot];
+  const name = prompt('枠の名前 / Slot name', slot.name);
+  if (name && name.trim()) { slot.name = name.trim(); buildSlotList(); saveLS(); }
+};
+$('slotDelBtn').onclick = () => {
+  if (P.slots.length <= 1) return;
+  if (!confirm('枠「' + P.slots[P.curSlot].name + '」を削除しますか？ / Delete this slot?')) return;
+  P.slots.splice(P.curSlot, 1);
+  if (P.curSlot >= P.slots.length) P.curSlot = P.slots.length - 1;
+  switchSlot(P.curSlot);
+};
 
 /* checkerboard pattern for transparency */
 function checker(ctx, x, y, s) {
@@ -598,7 +869,7 @@ function renderEdit() {
       const px = dx * scale, py = y * scale;
       if (p.type === 'base') {
         if (v < 0) checker(ectx, px, py, scale);
-        else { ectx.fillStyle = hexOf(PAL[v].rgb); ectx.fillRect(px, py, scale, scale); }
+        else { ectx.fillStyle = hexOf(palRgb(v)); ectx.fillRect(px, py, scale, scale); }
       } else {
         if (v === '.') checker(ectx, px, py, scale);
         else { ectx.fillStyle = hexOf(rgbOf(p.roles[v])); ectx.fillRect(px, py, scale, scale); }
@@ -625,11 +896,22 @@ function renderEdit() {
     ectx.strokeStyle = 'rgba(63,217,160,0.85)';
     ectx.beginPath(); ectx.arc(c, c, 58 * scale, 0, Math.PI * 2); ectx.stroke();
   }
+  /* brush footprint preview under the pointer (pen: blue, eraser:
+   * red, as in the Space editor) */
+  if (hoverCell && (tool === 'pencil' || tool === 'eraser') && inBounds(hoverCell)) {
+    const n = brushSize(), o = (n - 1) >> 1;
+    const leftCell = hoverCell.x - o, rightCell = leftCell + n - 1;
+    const dispLeft = flipView ? (w - 1 - rightCell) : leftCell;
+    ectx.strokeStyle = tool === 'eraser' ? 'rgba(255,107,107,0.95)' : 'rgba(88,166,255,0.95)';
+    ectx.lineWidth = Math.max(1, scale / 3);
+    ectx.strokeRect(dispLeft * scale + .5, (hoverCell.y - o) * scale + .5,
+                    n * scale - 1, n * scale - 1);
+  }
   $('zoomVal').textContent = '×' + scale;
 }
 
 /* pointer drawing */
-let drawing = false, lastCell = null;
+let drawing = false, lastCell = null, hoverCell = null;
 function eventCell(e) {
   const r = editCanvas.getBoundingClientRect();
   let cx = Math.floor((e.clientX - r.left) / scale);
@@ -639,8 +921,16 @@ function eventCell(e) {
 }
 function inBounds(c) { return c.x >= 0 && c.y >= 0 && c.x < pw(cur()) && c.y < ph(cur()); }
 function paintAt(c) {
-  if (!inBounds(c)) return;
-  cellSet(curId, c.x, c.y, paintValue());
+  const n = brushSize();
+  if (n <= 1) {
+    if (inBounds(c)) cellSet(curId, c.x, c.y, paintValue());
+    return;
+  }
+  const o = (n - 1) >> 1;
+  for (let dy = 0; dy < n; dy++) for (let dx = 0; dx < n; dx++) {
+    const q = { x: c.x - o + dx, y: c.y - o + dy };
+    if (inBounds(q)) cellSet(curId, q.x, q.y, paintValue());
+  }
 }
 function lineTo(a, b) {
   let dx = Math.abs(b.x - a.x), dy = -Math.abs(b.y - a.y);
@@ -678,6 +968,7 @@ editCanvas.addEventListener('pointerdown', e => {
   e.preventDefault();
   editCanvas.setPointerCapture(e.pointerId);
   const c = eventCell(e);
+  hoverCell = c;
   if (!inBounds(c)) return;
   if (tool === 'pick') { pickAt(c); return; }
   pushHist(curId);
@@ -686,13 +977,21 @@ editCanvas.addEventListener('pointerdown', e => {
   renderEdit();
 });
 editCanvas.addEventListener('pointermove', e => {
-  if (!drawing) return;
   const c = eventCell(e);
+  if (!drawing) {
+    const changed = !hoverCell || hoverCell.x !== c.x || hoverCell.y !== c.y;
+    hoverCell = c;
+    if (changed) renderEdit();
+    return;
+  }
   if (lastCell && (c.x !== lastCell.x || c.y !== lastCell.y)) {
     lineTo(lastCell, c);
     lastCell = c;
     renderEdit();
   }
+});
+editCanvas.addEventListener('pointerleave', () => {
+  if (!drawing) { hoverCell = null; renderEdit(); }
 });
 function endStroke() {
   if (!drawing) return;
@@ -835,7 +1134,7 @@ function composePreview() {
   /* base */
   for (let y = 0; y < G; y++) for (let x = 0; x < G; x++) {
     const v = state.base[y * G + x];
-    if (v >= 0) put(x, y, PAL[v].rgb);
+    if (v >= 0) put(x, y, palRgb(v));
   }
   /* eyes */
   const eyeRows = state.stamps.eye_open.map(r => r.join(''));
@@ -959,6 +1258,7 @@ function switchPack(id) {
   $('cheekBtn').textContent = noBlush ? '頬は絵に焼き込み / Cheek baked in'
     : '頬あり / Cheek on';
   buildPackList();
+  buildSlotList();
   buildPartList();
   buildMouthChips();
   selectPart('base');
@@ -1072,7 +1372,7 @@ function partCanvas(id) {
     const i = (y * w + x) * 4;
     if (p.type === 'base') {
       const v = state.base[y * curGrid + x];
-      if (v >= 0) { const rgb = PAL[v].rgb; d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255; }
+      if (v >= 0) { const rgb = palRgb(v); d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255; }
     } else {
       const ch = state.stamps[id][y][x];
       if (ch !== '.') { const rgb = rgbOf(p.roles[ch]); d[i] = rgb[0]; d[i + 1] = rgb[1]; d[i + 2] = rgb[2]; d[i + 3] = 255; }
@@ -1170,7 +1470,7 @@ registerPack(CHIBI_DEF, CHIBI_DATA);
       const def = defFromPackJson(defJson);
       if (!packRt[def.id]) {
         const blank = {
-          base: Array.from({ length: 128 }, () => '~'.repeat(128)),
+          base: Array.from({ length: 128 }, () => '.'.repeat(128)),
           stamps: {},
         };
         const es = emptyStamps(def);
@@ -1182,11 +1482,18 @@ registerPack(CHIBI_DEF, CHIBI_DATA);
   for (const id in packRt) {
     const sv = loaded.saves[id];
     if (sv) {
-      const st = parseSaveFor(packRt[id].def, sv);
-      if (st) packRt[id].state = st;
+      const po = parseSaveObj(packRt[id].def, sv);
+      if (po) {
+        const rt = packRt[id];
+        rt.slots = po.slots;
+        rt.curSlot = po.curSlot;
+        rt.customPal = po.customPal;
+        rt.state = rt.slots[rt.curSlot].state;
+      }
     }
   }
   switchPack(packRt[loaded.cur] ? loaded.cur : 'tema');
+  syncBrushUI();
 }
 
 </script>
