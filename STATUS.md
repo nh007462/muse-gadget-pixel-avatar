@@ -497,3 +497,24 @@ parts per character), for later conversion into gadget packs.
     OK, artpack.stage_switch OK. fw `1.0.0+g2932fde4`,
     `spiral-dizzy` @ `2932fde` (local commit, never pushed).
     Pack registry + hashes: DESIGN.md §8.8.
+  - Round 42: code-only caption-flicker fix; pack data and all
+    15 hashes are identical to round 41. Root cause: during a
+    stage_switch hold, the voice/reply loop's per-iteration
+    caption write and the stage task's 50 ms re-assert
+    alternately overwrote the single stored caption, and the UI
+    redrew the label on every flip — the message blinked while a
+    reply played over a character switch. Fix: caption
+    ownership moved into muse_state as a self-expiring claim
+    (600 ms TTL refreshed by owner writes); the stage task
+    writes via muse_state_set_caption_owned(), rival writes
+    during a claim are dropped and counted, and the claim is
+    released on every exit path. A diagnostic commit with
+    overwrite/timing counters was flashed and baselined first.
+    Stage timings measured on device: callout 2502–2503 ms,
+    pack-switch gap 3–38 ms, greeting 2501–2503 ms against the
+    2500 ms design values (unchanged). Flashed; on-device
+    verification: artpack.list hashes all match round 41, full
+    select cycle OK, stage_switch holds clean (overwrites 0).
+    fw `1.0.0+ga2c7734a`, `spiral-dizzy` @ `a2c7734` (local
+    commit, never pushed). Pack registry + hashes: DESIGN.md
+    §8.8.
