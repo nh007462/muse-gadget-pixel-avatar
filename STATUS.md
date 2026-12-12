@@ -451,3 +451,23 @@ parts per character), for later conversion into gadget packs.
     clone, never from the full-fidelity build clone (mechanism
     recorded in the gadget work records, chara13 STATUS.md
     REPO-SYNC entry).
+
+- 2026-12-13: Rounds 38–39 (production line).
+  - Round 38: 10 packs rebuilt from the latest editor state + the
+    clean 128×128 bases (the 4 existing packs plus Mao, China,
+    Liliya, Rinami, Seika, Hiro); brow stamps became 13 rows, and
+    the brow colour resolution rule was pinned down (a cell value
+    indexes the part's dedicated palette first, then the slot's
+    added palette — matching the editor). Build only, not flashed.
+    fw `1.0.0+g3ebddcd4`, `spiral-dizzy` @ `3ebddcd`.
+  - Round 39: all 15 packs rebuilt (5 more characters added: Ume,
+    Sena, Misuzu, Kanae, Tsubame) from fresh editor pulls + the
+    bases, and flashed to the device. The size gate passed inside
+    the 6 MB app slot (5,509,120 B = 0x541000, 12% free), so the
+    OTA dual-slot layout is unchanged. On-device verification: full
+    pack-select cycle ×2, `artpack.stage_switch` ×3, all hashes
+    match the build, final active pack Tema. fw `1.0.0+g9e29a81e`,
+    `spiral-dizzy` @ `9e29a81` (local commit; the full-fidelity
+    line is never pushed — publication goes through the scrub
+    clone). Pack registry + hashes: DESIGN.md §8.8. Pack art data
+    remains local-only, as decided 2026-12-12.
