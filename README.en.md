@@ -141,11 +141,16 @@ while drawing.
 ## Known limitations
 
 - **The production device line is separate from CI.** The device runs the
-  fork's `spiral-dizzy` branch (fw `1.0.0+ged5c4230`, round 28), where the
-  switchable packs (Built-in / Tema / TemaOnStage1) and the featureless-base
-  pack format are built. The CI pin (`tema-port` `2cf01d7`) is deliberately
-  kept for verifying the legacy Tema path (pack registry: DESIGN.md §8.8,
-  in Japanese).
+  fork's `spiral-dizzy` branch (fw `1.0.0+ge07c9001`, round 37), where the
+  switchable packs (Tema / TemaOnStage1 / Kotone / Saki) and the
+  featureless-base pack format are built. The CI pin (`tema-port`
+  `2cf01d7`) is deliberately kept for verifying the legacy Tema path
+  (pack registry: DESIGN.md §8.8, in Japanese).
+- **Art data is not kept in this repository (since 2026-12-12).** The
+  actual data under `art/`, `packs/`, and the generated headers lives
+  only in local copies; the repository carries code and documentation
+  only. The legacy CI build therefore completes only when the art is
+  supplied locally.
 - **The first CI run may need adjustments.** The workflow follows the SDK's
   own build recipe, but it could not be run end-to-end from the environment
   where this repo was prepared. If it fails, check the log — it is usually
@@ -163,16 +168,16 @@ while drawing.
 
 | Path | Contents |
 |---|---|
-| `art/` | The PNGs to draw (the legacy Tema pack; the only place you need to edit) |
-| `packs/<id>/` | Additional pack art sources (pack.json + part PNGs) |
+| `art/` | The PNGs to draw (the legacy Tema pack; kept locally only, not in git) |
+| `packs/<id>/` | Additional pack art sources (pack.json + part PNGs; local only, same) |
 | `editor/` | The pack-aware pixel editor (static web app). Day-to-day editing uses the Space editor (see EDITOR.md, in Japanese); this is the standalone build |
 | `tools/convert.py` | PNG → C header converter (`--pack <id>` for pack mode) |
 | `tools/palette.py` | Palette definition (for the converter) |
-| `tools/template_part.bin` | Part map for seam handling (extracted from the current renderer) |
-| `tools/builtin_stamps.py` | Built-in stamp data used when an optional PNG is absent |
+| `tools/template_part.bin` | Part map for seam handling (extracted from the current renderer; local only) |
+| `tools/builtin_stamps.py` | Upstream Built-in stamp data used when an optional PNG is absent |
 | `tools/extract_templates.py` | Tool that extracted the templates from the current art (maintenance) |
 | `firmware/muse_pixel.c` | The patched renderer (overlaid onto the fork) |
-| `firmware/muse_pixel_art.h` | Converter output (generated — do not edit by hand) |
+| `firmware/muse_pixel_art.h` | Converter output (generated — do not edit by hand; generated locally only) |
 | `firmware/muse_pixel_art_<id>.h` / `muse_pixel_artpacks.h` | Pack converter output (same) |
 | `.github/workflows/build.yml` | The auto-build |
 | `verify/` | Host verification harness and report |

@@ -409,3 +409,45 @@ parts per character), for later conversion into gadget packs.
   - Grid decision cross-reference: production stays at grid 128
     only — see the 2026-12-08 closeout entry above (not
     re-recorded here).
+
+- 2026-12-12: Rounds 29–37 (production line) + repository scrub.
+  - Round 29–31: Kotone pack added (hash lineage `f413a0d0` →
+    `816ddd0c` → `a30ca875`); the Built-in pack was removed from the
+    registry (round 30) and the app slots expanded to 6 MB each
+    (15-pack design limit); listening-pose hands moved below the ears
+    for all packs (round 31). fw `1.0.0+ge530a706`.
+  - Round 32–33: `artpack.stage_switch` added (the device itself plays
+    callout caption → pack switch → greeting caption); caption-hold
+    fix so stages hold their full length mid-turn.
+  - Round 34: Saki pack added (`84b3f950`). fw `1.0.0+g57473d5d`.
+  - Round 35: Kotone + Saki rebuilt from the latest art
+    (Kotone `fd578434` / Saki `2458f643`). fw `1.0.0+ge22420c1`.
+  - Round 36: Kotone brow hair-mask bake-in — the firmware clips only
+    the raised brows on-device, so all brow tables are now pre-clipped
+    with the pack's own hair mask at generation time; Saki rebuilt on
+    a corrected base. Kotone `f21b4bc3` / Saki `780a1aca`.
+    fw `1.0.0+ga0e143c3`.
+  - Round 37: per-pack sleep window — Saki sleeps 20:00–04:00, every
+    other pack keeps the default 23:00–06:00; the mechanism (IDLE
+    only, wakes while talking, renderer-side easing) is unchanged.
+    fw `1.0.0+ge07c9001`, `spiral-dizzy` @ `e07c900`.
+  - DESIGN.md §8.8 registry and the §6 / top-matter production-line
+    references updated to round 37. CI pin unchanged (`tema-port`
+    `2cf01d7`).
+  - **Repository scrub (Hayashi's decision, 2026-12-12): character
+    art packs are not published — code and documentation only.** All
+    pack art was removed from this repository's entire git history:
+    `art/`, `packs/`, `verify/renders/`, the generated firmware pack
+    headers (`muse_pixel_art.h`, `muse_pixel_art_chibi.h`,
+    `muse_pixel_artpacks.h`), `tools/template_part.bin`, and the
+    editor's embedded initial art (the editor now starts from blank
+    templates; palette and stamp geometry stay). The SDK fork's
+    branches were scrubbed in the same pass — pack tables replaced
+    by same-symbol stubs, `tema_avatar.webp` removed — and the
+    scrubbed `spiral-dizzy` carries the round-37 code state. Pack
+    data exists only locally (this machine's working files and the
+    PC build clones). Guards against re-adding: the paths are in
+    `.gitignore`, and SDK pushes go through the dedicated scrub
+    clone, never from the full-fidelity build clone (mechanism
+    recorded in the gadget work records, chara13 STATUS.md
+    REPO-SYNC entry).

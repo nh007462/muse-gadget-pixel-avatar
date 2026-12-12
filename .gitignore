@@ -1,3 +1,12 @@
 __pycache__/
 verify/build/
 *.ppm
+
+# Character art packs are local-only (2026-12-12 decision) — never commit art data.
+/art/
+/packs/
+/verify/renders/
+/firmware/muse_pixel_art.h
+/firmware/muse_pixel_art_chibi.h
+/firmware/muse_pixel_artpacks.h
+/tools/template_part.bin

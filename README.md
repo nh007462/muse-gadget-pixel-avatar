@@ -127,10 +127,14 @@ python3 tools/convert.py --pack chibi   # packs/chibi/ → muse_pixel_art_chibi.
 ## 既知の制限
 
 - **実機の現行ラインは CI と別系統です。** 実機ではフォークの `spiral-dizzy`
-  ブランチ（fw `1.0.0+ged5c4230`、round 28）が動いており、パック切替
-  （Built-in / Tema / TemaOnStage1）と特徴なしベースのパックはそちらで
+  ブランチ（fw `1.0.0+ge07c9001`、round 37）が動いており、パック切替
+  （Tema / TemaOnStage1 / Kotone / Saki）と特徴なしベースのパックはそちらで
   ビルドされます。CI のピン（`tema-port` `2cf01d7`）はレガシー Tema 経路の
   検証用に意図的に据え置かれています（パックレジストリは DESIGN.md §8.8）。
+- **アートデータはこのリポジトリに含めません（2026-12-12〜）。**
+  `art/`、`packs/`、生成ヘッダ等の実データはローカルにのみ置きます。
+  リポジトリに残るのはコードと文書だけです。そのため CI のレガシー
+  ビルドは、ローカルでアートを供給した場合にのみ完走します。
 - **CI の初回実行は調整が要るかもしれません。** ワークフローは SDK 本家の
   ビルド手順に合わせて組んでありますが、この環境からは完走確認ができません。
   失敗したらログを見て直してください（大抵はパスや sdkconfig の差異です）。
@@ -147,16 +151,16 @@ python3 tools/convert.py --pack chibi   # packs/chibi/ → muse_pixel_art_chibi.
 
 | パス | 内容 |
 |---|---|
-| `art/` | 描く PNG（レガシーパック Tema。ここだけ編集すれば OK） |
-| `packs/<id>/` | 追加パックのアート源（pack.json ＋パーツ PNG） |
+| `art/` | 描く PNG（レガシーパック Tema。ローカルにのみ置き、git には含めない） |
+| `packs/<id>/` | 追加パックのアート源（pack.json ＋パーツ PNG。同上、ローカルのみ） |
 | `editor/` | パック対応ピクセルエディタ（静的 Web アプリ）。実運用の編集は Space 版エディタ（下記 EDITOR.md）が正で、こちらは単体で動く版 |
 | `tools/convert.py` | PNG → C ヘッダ変換器（`--pack <id>` でパックモード） |
 | `tools/palette.py` | パレット定義（変換器用） |
-| `tools/template_part.bin` | 継ぎ目判定用の部位マップ（今のレンダラーから抽出） |
-| `tools/builtin_stamps.py` | 任意スタンプが無いときの内蔵絵データ |
+| `tools/template_part.bin` | 継ぎ目判定用の部位マップ（今のレンダラーから抽出。ローカルのみ） |
+| `tools/builtin_stamps.py` | 任意スタンプが無いときの内蔵絵データ（上流 Built-in のスタンプ） |
 | `tools/extract_templates.py` | 今の絵からテンプレートを抽出する道具（保守用） |
 | `firmware/muse_pixel.c` | パッチ済みレンダラー（フォークへ重ねる） |
-| `firmware/muse_pixel_art.h` | 変換器の生成物（自動生成・手で直さない） |
+| `firmware/muse_pixel_art.h` | 変換器の生成物（自動生成・手で直さない。ローカル生成のみ） |
 | `firmware/muse_pixel_art_<id>.h` / `muse_pixel_artpacks.h` | パック変換の生成物（同上） |
 | `.github/workflows/build.yml` | 自動ビルド |
 | `verify/` | ホスト検証ハーネスと検証レポート |
