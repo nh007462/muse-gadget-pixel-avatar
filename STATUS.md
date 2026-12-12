@@ -483,3 +483,17 @@ parts per character), for later conversion into gadget packs.
     OK, artpack.stage_switch OK. fw `1.0.0+gcc3e9e78`,
     `spiral-dizzy` @ `cc3e9e7` (local commit, never pushed).
     Pack registry + hashes: DESIGN.md §8.8.
+  - Round 41: Kanae-only rebuild from Hayashi's replaced
+    Downloads/gadget slot-13 base (4 cells differ from round 40,
+    all in the top hair row; Space slot-13 parts unchanged —
+    fresh get_parts updatedAt identical to round 40). The first
+    attempt was stopped before building because the file at the
+    path was still byte-identical to round 40; after Hayashi
+    replaced it, the round ran. Kanae pack `6979ec1a` ->
+    `ffba5836`; the other 14 packs are byte-identical to
+    round 40 (only the Kanae header changed in the SDK tree).
+    Flashed; on-device verification: artpack.list shows the new
+    Kanae hash and round-40 hashes for all others, select Kanae
+    OK, artpack.stage_switch OK. fw `1.0.0+g2932fde4`,
+    `spiral-dizzy` @ `2932fde` (local commit, never pushed).
+    Pack registry + hashes: DESIGN.md §8.8.
