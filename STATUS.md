@@ -471,3 +471,15 @@ parts per character), for later conversion into gadget packs.
     line is never pushed — publication goes through the scrub
     clone). Pack registry + hashes: DESIGN.md §8.8. Pack art data
     remains local-only, as decided 2026-12-12.
+  - Round 40: all 15 packs rebuilt from Hayashi's refreshed
+    Downloads/gadget bases (small per-character edits; Kotone and
+    Saki bases unchanged, their hashes identical to round 39) +
+    the latest Space state — a fresh get_parts pull per slot
+    showed every slot's parts updatedAt identical to round 39,
+    so the round-39 verified pulls stand as the parts input.
+    Data-only rebuild: no firmware feature, sleep-window or
+    hand-placement changes. Flashed; on-device verification:
+    artpack.list hashes all match the build, full select cycle
+    OK, artpack.stage_switch OK. fw `1.0.0+gcc3e9e78`,
+    `spiral-dizzy` @ `cc3e9e7` (local commit, never pushed).
+    Pack registry + hashes: DESIGN.md §8.8.

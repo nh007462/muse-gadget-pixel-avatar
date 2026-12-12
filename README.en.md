@@ -141,7 +141,7 @@ while drawing.
 ## Known limitations
 
 - **The production device line is separate from CI.** The device runs the
-  fork's `spiral-dizzy` branch (fw `1.0.0+g9e29a81e`, round 39), where the
+  fork's `spiral-dizzy` branch (fw `1.0.0+gcc3e9e78`, round 40), where the
   switchable packs (all 15 packs) and the
   featureless-base pack format are built. The CI pin (`tema-port`
   `2cf01d7`) is deliberately kept for verifying the legacy Tema path
