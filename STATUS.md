@@ -679,3 +679,41 @@ parts per character), for later conversion into gadget packs.
     baseline; device left on Tema. fw `1.0.0+gc1005bf7`,
     `spiral-dizzy` @ `c1005bf` (local commits, never pushed).
     Pack registry + hashes: DESIGN.md §8.8.
+  - Round 51: code-only fix for the press-during-playback
+    panic (calldiag3 event F); pack data and all 15 hashes are
+    identical to round 50. Reproduction condition: any
+    audio-path start (call tap or note long-press) while a
+    voice-note reply is playing. Captured live with backtrace:
+    playback still held ~36.6 KB of PSRAM, the AEC allocation
+    set came up short (take 130,532 B vs ~145,890; 8,492 B
+    free after) yet reported ready, and the first process run
+    wrote through a NULL buffer — StoreProhibited in
+    esp_aec3_dlfft_process <- muse_vstream_pop <-
+    muse_aec_start <- run_call. Upstream verdict: muse_aec.c
+    and muse_vstream.c are byte-identical to upstream and the
+    unchecked partial failure exists in upstream source too,
+    but upstream ships software AEC default-off, so the path
+    is dormant there; round 48 enabled it and supplied the
+    trigger. Fix: (1) an audio-start gate serialises the audio
+    path — a start requested during playback waits (poll
+    10 ms, up to 2,000 ms) for the cancelled reply's teardown
+    to settle AND PSRAM free >= 160,000 B before run_call /
+    record proceeds, at both entry points; (2) an AEC
+    pre-flight refuses starts under 160,000 B free; (3) take
+    verification — a take under 140,000 B destroys the set and
+    fails the start (never "ready" on a partial set), plus
+    handle/buffer guards as defence in depth. Round-47/50
+    budgets untouched. Flashed; boot capture clean (connect
+    set reserved, session in 1,512 ms, no OOM). On-device
+    verification: both reproduction presses during playback
+    passed (Hayashi's hands-on — the gate held, the call went
+    live), device.health ok, all 15 hashes at baseline,
+    active Tema. Open item: one mid-call fall occurred on
+    this firmware (~03:05 JST) with NO usable record — the
+    serial monitor had died silently — so its site and
+    mechanism are undetermined (the event-F mechanism and a
+    different site are both unproven); it did not reproduce
+    in a later ~2-minute call under a verified-live capture.
+    fw `1.0.0+gbe39eb1b`, `spiral-dizzy` @ `be39eb1` (local
+    commit, never pushed). Pack registry + hashes: DESIGN.md
+    §8.8.
