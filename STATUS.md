@@ -633,3 +633,19 @@ parts per character), for later conversion into gadget packs.
     Hayashi's natural-use confirmation. fw `1.0.0+g91a93596`,
     `spiral-dizzy` @ `91a9359` (local commit, never pushed).
     Pack registry + hashes: DESIGN.md §8.8.
+  - Round 49: code-only in-call view hysteresis (display
+    layer only, no new allocations); pack data and all 15
+    hashes are identical to round 48. The SPEAKING display is
+    now held while reply audio is audible plus ~1.2 s past the
+    last audible playback (~1.6 s total with the gate cover),
+    and is released instantly on EV_HEARD / EV_HOLD / the
+    server interrupt flush, so barge-in responsiveness is not
+    dulled; the raw `speaking` gate value itself is untouched.
+    Flashed; boot capture clean, PSRAM steady at the round-48
+    state, all hashes at baseline, stage_switch ok both ways.
+    The visual verdict on a live call (pauses no longer flap;
+    the view settles after a reply truly ends) is Hayashi's,
+    as the flap cannot be driven or judged remotely. fw
+    `1.0.0+gf2360d87`, `spiral-dizzy` @ `f2360d8` (local
+    commit, never pushed). Pack registry + hashes: DESIGN.md
+    §8.8.
