@@ -546,3 +546,14 @@ parts per character), for later conversion into gadget packs.
     use, as in round 42. fw `1.0.0+g07edde39`, `spiral-dizzy`
     @ `07edde3` (local commit, never pushed). Pack registry +
     hashes: DESIGN.md §8.8.
+  - Round 44: Tsubame-only pack rebuild from Hayashi's updated
+    slot-14 base (36 cells differ vs the round-40 base, hair/face
+    region); the descriptor is identical to round 40 in every
+    field except the hash: Tsubame `2efb488e` -> `453e532f`. The
+    other 14 packs are unchanged. Flashed; on-device
+    verification: artpack.list shows the new Tsubame hash with
+    all other hashes at the round-43 state, stage_switch
+    Tema->Tsubame->Tema staged ok, device.health ok. fw
+    `1.0.0+g31a024bd`, `spiral-dizzy` @ `31a024b` (local
+    commit, never pushed). Pack registry + hashes: DESIGN.md
+    §8.8.
