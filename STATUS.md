@@ -518,3 +518,31 @@ parts per character), for later conversion into gadget packs.
     fw `1.0.0+ga2c7734a`, `spiral-dizzy` @ `a2c7734` (local
     commit, never pushed). Pack registry + hashes: DESIGN.md
     §8.8.
+  - Round 43: code-only wake-reconnect fix; pack data and all
+    15 hashes are identical to round 42. After ~10 h of
+    screen-off, Wi-Fi and the control session returned but the
+    voice (hatch) session never reconnected — voice notes failed
+    and "Can't reach Muse" stayed until a power cycle. Root
+    cause in muse_chat_session: the 10-minute idle close (the
+    battery-saving teardown, kept unchanged) leaves
+    s_auto_next_us at INT64_MAX; a task parked in rest never
+    observes the Wi-Fi drop that would clear it, and CMD_WAKE
+    only ended the wait without re-arming the auto-reconnect.
+    A failed turn-initiated connect likewise never armed the
+    background retry, so a transient failure at wake latched.
+    Fix: CMD_WAKE re-arms the auto-reconnect (existing 5 s ->
+    x2 -> 120 s backoff), and a failed ensure_connected (when
+    not resting) arms the same retry. Idle close, resting park
+    and Wi-Fi nap are untouched. Note: the tunnel netif counters
+    in device.health do not measure the voice path (notes
+    arrived post-reboot with counters at 0); the tunnel already
+    has its own keepalive/reopen and was alive in the incident.
+    Which connect step failed in the incident is undetermined
+    (that boot's log is gone). Flashed; on-device verification:
+    artpack.list hashes all match round 42, full select cycle
+    OK, stage_switch OK, device.health ok. A true battery
+    rest->wake cycle cannot be driven while USB-tethered, so
+    the wake path's final confirmation is Hayashi's natural
+    use, as in round 42. fw `1.0.0+g07edde39`, `spiral-dizzy`
+    @ `07edde3` (local commit, never pushed). Pack registry +
+    hashes: DESIGN.md §8.8.
