@@ -612,3 +612,24 @@ parts per character), for later conversion into gadget packs.
     `1.0.0+g731cdd80`, `spiral-dizzy` @ `731cdd8` (local
     commit, never pushed). Pack registry + hashes: DESIGN.md
     §8.8.
+  - Round 48: barge-in for voice calls; code/config only,
+    pack data and all 15 hashes are identical to round 47. The
+    full-duplex path already existed in source (upstream
+    esp-sr AEC design) but `CONFIG_MUSE_VOICE_SOFTWARE_AEC`
+    was off, forcing a half-duplex gate that discards the mic
+    during playback. Enabled it (esp-sr 2.5.2; AEC allocations
+    PSRAM-only; the round-47 arena budget untouched). If an AEC
+    start ever lands in a transient memory dip it fails safe
+    to half-duplex with a warning, never a broken call. Also
+    diagnosed the in-call LISTENING/SPEAKING flap (fixed in
+    round 49): the view reads the instantaneous gate, whose
+    ~440 ms audible cover extends only on chunks with peak
+    >= 256, so TTS pauses/underruns drop the display to
+    LISTENING mid-reply. Flashed; device.health ok, hashes at
+    baseline, stage_switch ok. The live barge-in test (talk
+    over a reply; watch for echo self-triggering, which would
+    indict the unmeasured 40 ms reference-delay calibration
+    for this board) cannot be driven remotely and stands as
+    Hayashi's natural-use confirmation. fw `1.0.0+g91a93596`,
+    `spiral-dizzy` @ `91a9359` (local commit, never pushed).
+    Pack registry + hashes: DESIGN.md §8.8.
