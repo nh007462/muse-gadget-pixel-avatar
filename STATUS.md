@@ -557,3 +557,19 @@ parts per character), for later conversion into gadget packs.
     `1.0.0+g31a024bd`, `spiral-dizzy` @ `31a024b` (local
     commit, never pushed). Pack registry + hashes: DESIGN.md
     §8.8.
+  - Round 45: code-only connect-timeout surfacing; pack data
+    and all 15 hashes are identical to round 44. A user-initiated
+    voice connection that has not gone live within 10 s now
+    leaves via the established go_idle("CAN'T REACH MUSE")
+    error display instead of spinning silently. The deadline
+    lives in run_call's own loop (independent of the hatch task,
+    which can be blocked inside a long connect attempt) and
+    fires only while the call has never been live and the user
+    has not hung up. Round 43's background retry loop is
+    untouched. The timeout path has no safe on-device forced
+    failure, so it stands as verified by code inspection
+    against the spec — not a live forced-failure verification.
+    Flashed; device.health ok, all hashes at the round-44
+    baseline, stage_switch ok. fw `1.0.0+g279bdab5`,
+    `spiral-dizzy` @ `279bdab` (local commit, never pushed).
+    Pack registry + hashes: DESIGN.md §8.8.
