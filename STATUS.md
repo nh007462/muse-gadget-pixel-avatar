@@ -573,3 +573,14 @@ parts per character), for later conversion into gadget packs.
     baseline, stage_switch ok. fw `1.0.0+g279bdab5`,
     `spiral-dizzy` @ `279bdab` (local commit, never pushed).
     Pack registry + hashes: DESIGN.md §8.8.
+  - Round 46: pack identifier rename `Liliya` -> `Lilja`
+    (name string only; art data and the hash `d2259e99` are
+    unchanged; internal C symbols untouched). As predicted, the
+    NVS-stored active name "Liliya" matched no pack after the
+    flash and the device booted on the default Tema; selecting
+    "Lilja" once restored it (readback active=Lilja /
+    d2259e99). Flashed; device.health ok, all other 14 hashes
+    at the round-45 baseline, stage_switch with the new name
+    ok in both directions. fw `1.0.0+g32f4d8f0`,
+    `spiral-dizzy` @ `32f4d8f` (local commit, never pushed).
+    Pack registry + hashes: DESIGN.md §8.8.
