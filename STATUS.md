@@ -584,3 +584,31 @@ parts per character), for later conversion into gadget packs.
     ok in both directions. fw `1.0.0+g32f4d8f0`,
     `spiral-dizzy` @ `32f4d8f` (local commit, never pushed).
     Pack registry + hashes: DESIGN.md §8.8.
+  - Round 47: code-only fix for the deterministic call-start
+    failure `muse_call: no memory for call buffers`; pack data
+    and all 15 hashes are identical to round 46. Diagnosis
+    (boot-time heap traces): the call buffer set (~771 KB) is
+    allocated lazily at press time by the local redesign
+    (per-call allocation routed through the locally invented
+    500,000 B bigpool arena, heap as fallback) and fit neither
+    the arena remainder nor the steady-state heap (~114 KB
+    free, largest 65,536). The buffer sizes themselves are
+    upstream's; upstream allocates the whole set once at init
+    from the heap, so the failure mode is local. Fix: rings
+    shrunk (IN 6 s -> 4 s, OUT 4 s -> 3 s, DEFER 5 s -> 2.5 s;
+    set ~515 KB), allocation order largest-first so the arena
+    serves everything except s_pcm (16,388 B to the heap), and
+    fail-fast — an allocation failure exits at once via the
+    round-45 CAN'T REACH MUSE route (the 10 s timeout stays
+    for genuine no-response). Trade-off: while a call is live
+    the arena is nearly full, so a mid-call display.draw_file
+    image can fail its arena borrow and log, as it could
+    pre-fix. Flashed; boot capture clean (arena ready
+    500,000), all hashes at baseline, stage_switch ok both
+    ways. A physical button-press call cannot be driven
+    remotely; the press-time allocation model is verified to
+    the byte against the old failure, and the live call itself
+    is Hayashi's natural-use confirmation. fw
+    `1.0.0+g731cdd80`, `spiral-dizzy` @ `731cdd8` (local
+    commit, never pushed). Pack registry + hashes: DESIGN.md
+    §8.8.

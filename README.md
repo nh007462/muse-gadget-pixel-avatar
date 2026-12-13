@@ -127,7 +127,7 @@ python3 tools/convert.py --pack chibi   # packs/chibi/ → muse_pixel_art_chibi.
 ## 既知の制限
 
 - **実機の現行ラインは CI と別系統です。** 実機ではフォークの `spiral-dizzy`
-  ブランチ（fw `1.0.0+g32f4d8f0`、round 46）が動いており、パック切替
+  ブランチ（fw `1.0.0+g731cdd80`、round 47）が動いており、パック切替
   （全 15 パック）と特徴なしベースのパックはそちらで
   ビルドされます。CI のピン（`tema-port` `2cf01d7`）はレガシー Tema 経路の
   検証用に意図的に据え置かれています（パックレジストリは DESIGN.md §8.8）。
