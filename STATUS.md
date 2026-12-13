@@ -649,3 +649,33 @@ parts per character), for later conversion into gadget packs.
     `1.0.0+gf2360d87`, `spiral-dizzy` @ `f2360d8` (local
     commit, never pushed). Pack registry + hashes: DESIGN.md
     §8.8.
+  - Round 50: code-only memory re-budget (two commits,
+    567314d + c1005bf); pack data and all 15 hashes are
+    identical to round 49. (1) The connect set (393,731 B) is
+    reserved once at boot and retained across disconnects —
+    reconnects allocate zero large blocks, removing the
+    session wedge in which every retry failed "Out of memory"
+    for 10 minutes once the heap fragmented (largest block
+    decayed below ~64 KB). (2) DEFER 2.5 s -> 2.0 s: the
+    whole call set incl. s_pcm (483,082 B) now fits the
+    500,000 B arena (16,704 B spare), so call buffers no
+    longer depend on the heap. (3) MAX_MSGS 8 -> 4 halves the
+    kept-replies ring (131,072 -> 65,536 B resident).
+    Steady-state PSRAM free is now ~176-178 KB (was ~42-110 KB
+    depending on the moment); the AEC take (145,884 B) starts
+    with ~32 KB to spare. The round's self-test build also
+    captured the panic site behind the earlier call-start
+    crashes: StoreProhibited in esp-sr's esp_aec3_dlfft_init,
+    writing through an allocation that failed under memory
+    pressure before the wrapper's own NULL checks run (the
+    2026-12-13 21:45 panic is consistent with the same site —
+    likely, not certain). Two first-iteration changes were
+    measured and reverted: an IN/OUT shrink that edited the
+    dead non-compact branch, and coredump-to-UART (~69.5 KB
+    resident). Verification (real device, all pass): fresh
+    boot connects in 1,410 ms with no OOM; self-test AEC start
+    + 9/9 arena allocations, repeated identically after 4
+    stage_switch cycles; device.health ok; all hashes at
+    baseline; device left on Tema. fw `1.0.0+gc1005bf7`,
+    `spiral-dizzy` @ `c1005bf` (local commits, never pushed).
+    Pack registry + hashes: DESIGN.md §8.8.
