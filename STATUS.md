@@ -781,3 +781,34 @@ parts per character), for later conversion into gadget packs.
     fw `1.0.0+g4ab52b6d`, `spiral-dizzy` @ `4ab52b6` (local
     commit, never pushed). Pack registry + hashes:
     DESIGN.md §8.8.
+  - Round 55: barge-in fix, part 3 — the completing change
+    (code only; pack data and all 15 hashes identical to
+    round 54). Even with AEC ready, the mic gate was
+    initialised half-duplex (gate_init(false) in run_call),
+    so during playout the -55 dBFS zeroing stayed active
+    and talked-over speech never reached the server VAD —
+    speech_started could not fire. Fix: a gate setter +
+    playout_active helper in the voice-call core; run_call
+    switches the gate to full-duplex when AEC is ready and
+    logs "barge-in ON"; the speaking proxy now reads
+    playout_active (equivalent under half-duplex). Diff:
+    3 files, +28/-1; the static check failed on the pre-fix
+    tree (4 assertions) and passes 8/8 after. Flashed (app
+    image only); artpack.list all 15 at baseline,
+    device.health ok, PSRAM free 177,004. On-device
+    verification (Hayashi's hands, r61 capture): AEC ready
+    with the full-duplex gate in both test calls, THREE
+    mid-call response cancellations in call B (barge-in
+    works), press-during-playback tests clean — the
+    round-51 regression holds. Residuals, recorded and the
+    matter closed by Hayashi: the FIRST response of each
+    call resists interruption (cause unverified), and the
+    local playback-stop latency after a cancellation is
+    not measurable on this build (neither speech_started
+    nor the flush is logged). Also recorded this round:
+    the capture-launch lesson — captures started with
+    Start-Process from an SSH session die with that
+    session; the WMI detached-launcher pattern is the
+    standing route. fw `1.0.0+g4c76f426`, `spiral-dizzy`
+    @ `4c76f42` (local commit, never pushed). Pack
+    registry + hashes: DESIGN.md §8.8.
