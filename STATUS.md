@@ -761,3 +761,23 @@ parts per character), for later conversion into gadget packs.
     verification below. fw `1.0.0+gfbe9a3db`, `spiral-dizzy`
     @ `fbe9a3d` (local commit, never pushed). Pack registry
     + hashes: DESIGN.md §8.8.
+  - Round 54: barge-in fixes, part 2 (code only; pack data
+    and all 15 hashes identical to round 53). Driven by
+    Hayashi's test calls on round 53 (r59 capture): call 1's
+    AEC take was 144,352 B — round 53's new 144,500 B floor
+    refused it by 148 B and the call again ran half-duplex;
+    call 2 had AEC ready and the server cancelled on his
+    speech, yet the ~3 s queued playback was not flushed.
+    Fixes: AEC_MIN_TAKE 144,500 -> 140,000 (back to the
+    round-51 verified floor, still ~9.5 KB above the known
+    partial take of 130,532 B), and SPEECH_STARTED in the
+    reply gate now also raises FLUSH_PLAYING. Note: the
+    flush edit sits in the PTT reply gate and was kept in
+    place, but the hands-free immediate cut was completed
+    by round 55's mic-gate change, not by this edit.
+    Flashed (app image only, twice — the second build only
+    refreshed the version stamp); boot capture clean;
+    artpack.list all 15 at baseline, device.health ok.
+    fw `1.0.0+g4ab52b6d`, `spiral-dizzy` @ `4ab52b6` (local
+    commit, never pushed). Pack registry + hashes:
+    DESIGN.md §8.8.
