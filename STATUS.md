@@ -812,3 +812,66 @@ parts per character), for later conversion into gadget packs.
     standing route. fw `1.0.0+g4c76f426`, `spiral-dizzy`
     @ `4c76f42` (local commit, never pushed). Pack
     registry + hashes: DESIGN.md §8.8.
+  - Merge-fix line: upstream muse-gadget-sdk main `6a1630e`
+    (2026-12-12) merged into the local line, and all 17
+    findings of the same-day whole-tree audit fixed.
+    Backups first (both verified before any merge contact):
+    tree tag `pre-merge-fix-20261214` at 4c76f42 plus a
+    full-history bundle on the PC, and the round-55 flash
+    set staged with a recovery script. The audit (Claude
+    Code, opus-5-5 / medium, report-only) found Critical 0
+    / High 4 / Medium 6 / Low 7 — M-01 the call set's arena
+    budget unprotected with AEC taken before the call
+    buffers, M-02 the AEC take check racing other tasks
+    (the round-51 defect class), M-03 the shipped build
+    missing the `-gadget` overlay (stacks-in-PSRAM,
+    bootguard, task WDT), O-01 5.4 MB of the 8 MB PSRAM
+    being code+rodata (packs 1.6 MB + CJK font 1.23 MB);
+    the rounds 47-55 fixes were all confirmed in place.
+    Merge: commit `84b1b173` on a scratch branch, 9
+    conflicts, local behaviour winning in the call / AEC /
+    pack areas; LVGL 9.5 -> 9.6 config carried via the
+    tracked overlay. Fixes committed as `2b7ac14f` (+ host
+    follow-up `1aefc9de`), each finding verified against
+    the diff; conservative calls recorded (O-02 idle poll
+    20 -> 200 ms done, socket-wake restructure deferred in
+    a code comment; O-05 flash size stays 32 MB on the
+    evidence; O-07's MP3 self-test gated behind a new
+    Kconfig). Font subset `c2d5b4f1`: glyphs 33,024 ->
+    7,112 (Hangul dropped; JIS X 0208 L1+L2 kept), font
+    rodata 1,232,761 -> 287,201 B, coverage test 0 misses.
+    Pack restructure `d12bb890`: bbox parts + shared base
+    + deltas, RLE-compressed into a dedicated `packs`
+    flash partition (packs.bin 177,547 B); only the
+    active pack is decoded into PSRAM at switch (~27 ms);
+    pixel identity verified (15 packs x all states,
+    22,500 frames identical) and all 15 hashes unchanged.
+    App image 5,640,192 -> 3,084,288 B; steady PSRAM free
+    ~150 KB -> ~2.0 MB. A host-suite catch before flashing:
+    an owner change would have erased the new packs
+    partition — `packs` was added to MUSE_KEEP_PARTITIONS.
+    Complete set flashed (5/5 digests), 240 s boot capture
+    clean, session up in 6.1 s; `spiral-dizzy` moved to
+    d12bb890 only after the verified flash. fw
+    `1.0.0+gd12bb890` (local commits, never pushed).
+  - Face-takeover regression (found on the merged build's
+    first boot): upstream PR #665's face_look fetch stored
+    the account-avatar picture, and the pre-existing
+    first-picture rule flipped the UNSET face pick to
+    AVATAR — the picture face took the display over the
+    pixel pack. Not NVS loss (the pick had simply been
+    UNSET all along, harmless while no picture was ever
+    stored). Hayashi re-selected the pixel face manually
+    (pick=PIXEL persisted in NVS); a controlled reboot
+    verified the picture no longer retakes the display.
+    The build-time default itself is fixed in the next
+    entry. Related measurement, paused by Hayashi the
+    same day: pristine upstream 6a1630e on this board has
+    NO realtime call feature (MUSE_REALTIME_VOICE is
+    experimental and default-off upstream; tap-to-call is
+    this line's own delta), idles at ~3,282 KB PSRAM free
+    vs the local line's ~176 KB at the time, and presses
+    during reply playback only interrupt (no panic — the
+    round-51 AEC defect is dormant upstream, AEC being
+    default-off there). The deciding third arm (upstream
+    + REALTIME_VOICE + SOFTWARE_AEC) was not run.
