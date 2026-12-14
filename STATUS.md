@@ -875,3 +875,48 @@ parts per character), for later conversion into gadget packs.
     round-51 AEC defect is dormant upstream, AEC being
     default-off there). The deciding third arm (upstream
     + REALTIME_VOICE + SOFTWARE_AEC) was not run.
+  - Pixel-default fix (commit `b90fdbe9`): in this line an
+    UNSET face pick now resolves to PIXEL in
+    face_pick_after_store() — upstream's avatar fetch and
+    store behaviour is untouched, it just can no longer
+    take the display. The host check was updated first and
+    recorded failing on the pre-change build (exactly the
+    UNSET case). Verified on device from a true fresh
+    state (the mg_face NVS keys erased in a read-back
+    image, hash-verified on write-back): the avatar was
+    fetched and stored as upstream intends, the log read
+    "the first picture picked the pixel face", no
+    takeover, and the next boot read "face pixel
+    (picked)".
+  - Speech-end freeze fix (commit `2501b0be`): after a
+    reply finished speaking, the green ring stayed at the
+    brink and the motion did not switch for seconds.
+    Cause: turn completion (EV_DONE) waits for 3 s of
+    event quiet, and the turn branch refreshed that clock
+    on EVERY agent.status event with no chat
+    discrimination, while upstream #661's presence feature
+    relays other chats' status events onto this
+    connection — so the wait stayed open whenever the
+    agent was active elsewhere (confirmed behaviourally
+    under capture: content complete, no "turn done" for
+    the remaining ~294 s while the agent worked on; the
+    end-path code itself is byte-identical to round 55).
+    Fix: in on_event's P_WAIT_REPLY status branch, only
+    the turn's OWN chat status events (is_thread matching
+    the turn's side_used) may refresh the settle clock /
+    agent_busy; foreign status events are ignored by the
+    turn (the presence handler above still consumes them
+    for the face). An on-device DIAG build proved the
+    classification matches the real event shapes. Typed
+    turns still end via the designed 300 s text busy-hold
+    (the side chat's run sends no closing busy=0 on this
+    channel — pre-existing, identical on round 55, left
+    alone). Complete set reflashed (5/5 digests);
+    device.health ok, PSRAM free 2,472 KB, packs.bin at
+    baseline. `spiral-dizzy` moved to 2501b0be — the
+    current shipped line. fw `1.0.0+g2501b0be` (local
+    commits, never pushed). Still owed by Hayashi's
+    hands: the voice-note ring/motion release timing on
+    this build, a live barge-in check on the merged call
+    path, and the subset-font no-tofu check. Pack
+    registry + hashes: DESIGN.md §8.8.
