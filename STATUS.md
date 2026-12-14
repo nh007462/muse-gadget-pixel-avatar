@@ -717,3 +717,22 @@ parts per character), for later conversion into gadget packs.
     fw `1.0.0+gbe39eb1b`, `spiral-dizzy` @ `be39eb1` (local
     commit, never pushed). Pack registry + hashes: DESIGN.md
     §8.8.
+  - Round 52: Lilja-only pack rebuild from Hayashi's updated
+    base; pack data of the other 14 packs unchanged. The base
+    differs from round 40 in exactly 4 cells, all at the hair
+    top — (51,1), (52,1), (83,3), (85,4) turned transparent
+    (stray pixels he removed); the descriptor is identical to
+    round 40 in every field except pack_hash. **Lilja:
+    d2259e99 -> 151098ed.** Incident: the builder still emits
+    `.name = "Liliya"`, silently reverting round 46's rename
+    in the regenerated header (artpack.select {name:"Lilja"}
+    returned "unknown art pack"); the header was re-set to
+    "Lilja" and reflashed — the hash does not cover `.name`,
+    so 151098ed stood. Flashed (full four-image set; the
+    device carried upstream bootloader/partitions from the
+    paused measurement); on-device verification: Lilja =
+    151098ed, other 14 exactly the round-51 baseline,
+    select Lilja -> Tema readback OK, device.health ok,
+    final active Tema. fw `1.0.0+gc55e65eb`, `spiral-dizzy`
+    @ `c55e65e` (local commit, never pushed). Pack registry
+    + hashes: DESIGN.md §8.8.
