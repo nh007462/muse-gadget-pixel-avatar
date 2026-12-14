@@ -736,3 +736,28 @@ parts per character), for later conversion into gadget packs.
     final active Tema. fw `1.0.0+gc55e65eb`, `spiral-dizzy`
     @ `c55e65e` (local commit, never pushed). Pack registry
     + hashes: DESIGN.md §8.8.
+  - Round 53: barge-in restoration, part 1 (code only; pack
+    data and all 15 hashes identical to round 52). Diagnosis
+    (bargein-diag, source + live measurement): in the settled
+    state the device idles at 144,300 B PSRAM free — below
+    round 51's 160,000 B AEC pre-flight — so muse_aec_start
+    refused, run_call proceeded half-duplex by design, and
+    the mic gate stayed shut during playback: no-press
+    barge-in was impossible, with nothing shown to the user.
+    The holders: two lazy, never-freed 32,768 B reply
+    buffers (the muse_review store and the muse_latest_reply
+    display buffer; the session working set of ~39.7 KB
+    swings on top and is not releasable). Fix: a new
+    muse_review_release() reclaims the review store at call
+    start (32,768 B; the store re-allocates on the next
+    reply), the pre-flight is recalibrated to 152,000 B,
+    the take floor is set to 144,500 B, and falling back to
+    half-duplex now logs a distinct ERROR. (An arena shrink
+    was dropped — the reclaim leaves ~25 KB of margin.)
+    Flashed (app image only); boot capture clean, session
+    up; artpack.list all 15 at the round-52 baseline,
+    device.health ok. Hands-on call checks were still
+    pending at the flash; they landed in the round-55
+    verification below. fw `1.0.0+gfbe9a3db`, `spiral-dizzy`
+    @ `fbe9a3d` (local commit, never pushed). Pack registry
+    + hashes: DESIGN.md §8.8.
